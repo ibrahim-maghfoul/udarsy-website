@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import {
     ArrowLeft, BotMessageSquare, RefreshCw, Send, Star,
     Globe, Loader2, Lock, Sparkles, ChevronRight,
@@ -10,10 +11,13 @@ import api from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 
+// Every user is capped at 20 messages per conversation (admins exempt).
+const MAX_CHAT_MESSAGES = 20;
+
 const LANGS = [
     { code: "fr" as const, label: "Français",  flag: "🇫🇷" },
     { code: "ar" as const, label: "العربية",   flag: "🇲🇦", rtl: true },
-    { code: "en" as const, label: "English",   flag: "🌐" },
+    { code: "en" as const, label: "English",   flag: "🇺🇸" },
 ];
 
 type Lang    = "fr" | "ar" | "en";
@@ -51,6 +55,11 @@ export default function AiExplainPage() {
     const params       = useParams();
     const searchParams = useSearchParams();
     const { user }     = useAuth();
+    const locale       = useLocale();
+
+    // Free users generate in the current site language; switching to another
+    // language is a premium feature.
+    const siteLang: Lang = (["fr", "ar", "en"].includes(locale) ? locale : "fr") as Lang;
 
     const lessonId      = params.lessonId as string;
     const docId         = searchParams.get("docId") || "";
@@ -61,7 +70,7 @@ export default function AiExplainPage() {
     const effectiveDocId = docId
         || (typeof btoa !== "undefined" ? btoa(encodeURIComponent(documentUrl)) : encodeURIComponent(documentUrl));
 
-    const [lang,            setLang]            = useState<Lang>("fr");
+    const [lang,            setLang]            = useState<Lang>(siteLang);
     const [phase,           setPhase]           = useState<Phase>("select");
     const [explanation,     setExplanation]     = useState<string | null>(null);
     const [error,           setError]           = useState<string | null>(null);
@@ -98,10 +107,11 @@ export default function AiExplainPage() {
     const generate = useCallback(async (language: Lang, force = false) => {
         if (!user) { setError("Please log in to use AI explanations."); setPhase("done"); return; }
 
-        const plan  = user?.subscription?.plan || "free";
-        const usage = getUsage();
+        const plan    = user?.subscription?.plan || "free";
+        const isAdmin = user?.role === "admin";
+        const usage   = getUsage();
 
-        if (plan === "free" && !force && usage.explanations >= 1) {
+        if (plan === "free" && !isAdmin && !force && usage.explanations >= 1) {
             setShowUpgradeModal(true);
             return;
         }
@@ -175,18 +185,28 @@ export default function AiExplainPage() {
         setQaLimitError(null);
 
         const plan     = user?.subscription?.plan || "free";
+        const isAdmin  = user?.role === "admin";
         const usage    = getUsage();
         const docCount = usage.questions_per_doc[effectiveDocId] || 0;
         const total    = usage.questions_total || 0;
 
-        if (plan === "free") { setShowUpgradeModal(true); return; }
-        if (plan === "pro"     && docCount >= 3)  { setQaLimitError("Pro: max 3 questions per document reached."); return; }
-        if (plan === "pro"     && total    >= 30) { setQaLimitError("Pro: daily question limit (30) reached."); return; }
-        if (plan === "premium" && docCount >= 15) { setQaLimitError("Premium: max 15 questions per document reached."); return; }
-        if (plan === "premium" && total    >= 45) { setQaLimitError("Premium: daily question limit (45) reached."); return; }
+        if (!isAdmin) {
+            // Free users get a single question; everyone else is capped at the
+            // universal 20-messages-per-conversation ceiling.
+            if (plan === "free" && docCount >= 1) { setShowUpgradeModal(true); return; }
+            if (docCount >= MAX_CHAT_MESSAGES) {
+                setQaLimitError(`You can send up to ${MAX_CHAT_MESSAGES} messages per conversation.`);
+                return;
+            }
+        }
 
         const q = qaInput.trim();
         setQaInput("");
+        // Snapshot the prior turns BEFORE appending so the AI keeps context.
+        const history = qaMessages.map(m => ({
+            role: m.role === "user" ? "user" : "assistant",
+            content: m.text,
+        }));
         setQaMessages(prev => [...prev, { role: "user", text: q }]);
         setQaLoading(true);
         setTimeout(() => qaBottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -202,6 +222,7 @@ export default function AiExplainPage() {
                 docId: effectiveDocId,
                 documentTitle, lessonTitle, documentUrl,
                 question: q, language: lang,
+                history,
             });
             setQaMessages(prev => [...prev, { role: "ai", text: res.data.answer }]);
         } catch (err: any) {
@@ -212,13 +233,15 @@ export default function AiExplainPage() {
         }
     };
 
-    const isRTL       = lang === "ar";
-    const plan        = user?.subscription?.plan || "free";
-    const isPremium   = plan === "pro" || plan === "premium";
-    const dailyUsedUp = plan === "free" && getUsage().explanations >= 1;
+    const isRTL         = lang === "ar";
+    const plan          = user?.subscription?.plan || "free";
+    const isAdmin       = user?.role === "admin";
+    const isPremium     = plan === "pro" || plan === "premium";
+    const canChooseLang = isPremium || isAdmin;
+    const dailyUsedUp   = plan === "free" && !isAdmin && getUsage().explanations >= 1;
 
     return (
-        <div className="min-h-screen bg-[#F8F9FA] flex flex-col" dir={isRTL ? "rtl" : "ltr"}>
+        <div className="min-h-screen bg-[#F8F9FA] flex flex-col" dir={phase === "done" && isRTL ? "rtl" : "ltr"}>
 
             {/* ── Upgrade bottom sheet modal ────────────────────────────── */}
             <AnimatePresence>
@@ -312,7 +335,7 @@ export default function AiExplainPage() {
                             <Globe size={11} /> Language
                         </p>
                         {LANGS.map(l => {
-                            const needsPro = l.code !== "fr" && !isPremium;
+                            const needsPro = l.code !== siteLang && !canChooseLang;
                             return (
                                 <button
                                     key={l.code}
@@ -413,7 +436,7 @@ export default function AiExplainPage() {
                                     {/* Language switcher */}
                                     <div className="flex items-center gap-0.5 bg-white rounded-lg p-0.5 border border-green/10">
                                         {LANGS.map(l => {
-                                            const needsPro = l.code !== "fr" && !isPremium;
+                                            const needsPro = l.code !== siteLang && !canChooseLang;
                                             return (
                                                 <button
                                                     key={l.code}
@@ -479,8 +502,8 @@ export default function AiExplainPage() {
                             <div className="p-4 space-y-3 max-h-[400px] overflow-y-auto" dir={isRTL ? "rtl" : "ltr"}>
                                 {qaMessages.length === 0 && (
                                     <p className="text-center text-dark/25 text-sm font-medium py-4">
-                                        {plan === "free"
-                                            ? "Upgrade to Pro to ask questions about this document."
+                                        {plan === "free" && !isAdmin
+                                            ? "Ask 1 question about this document. Upgrade to Pro for more."
                                             : "Ask anything about this document…"}
                                     </p>
                                 )}
@@ -518,39 +541,27 @@ export default function AiExplainPage() {
                                 </div>
                             )}
 
-                            {/* Input (pro/premium only) */}
-                            {plan !== "free" ? (
-                                <div className="px-4 pb-4">
-                                    <div className="flex items-end gap-2 bg-green/4 border border-green/12 rounded-[16px] p-2 focus-within:border-green/30 transition-colors">
-                                        <textarea
-                                            value={qaInput}
-                                            onChange={e => setQaInput(e.target.value)}
-                                            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleAsk(); } }}
-                                            placeholder="Ask about this document…"
-                                            rows={1}
-                                            dir={isRTL ? "rtl" : "ltr"}
-                                            className="flex-1 bg-transparent text-sm text-dark font-medium placeholder:text-dark/30 outline-none resize-none leading-relaxed px-2 py-1 min-h-[32px] max-h-[120px]"
-                                        />
-                                        <button
-                                            onClick={handleAsk}
-                                            disabled={!qaInput.trim() || qaLoading}
-                                            className="w-9 h-9 rounded-[12px] bg-green flex items-center justify-center text-white shrink-0 hover:bg-green/90 disabled:opacity-30 transition-all active:scale-95"
-                                        >
-                                            <Send size={14} />
-                                        </button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="px-4 pb-4">
+                            {/* Input — everyone can chat (free is limited to 1, others to 20) */}
+                            <div className="px-4 pb-4">
+                                <div className="flex items-end gap-2 bg-green/4 border border-green/12 rounded-[16px] p-2 focus-within:border-green/30 transition-colors">
+                                    <textarea
+                                        value={qaInput}
+                                        onChange={e => setQaInput(e.target.value)}
+                                        onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleAsk(); } }}
+                                        placeholder="Ask about this document…"
+                                        rows={1}
+                                        dir={isRTL ? "rtl" : "ltr"}
+                                        className="flex-1 bg-transparent text-sm text-dark font-medium placeholder:text-dark/30 outline-none resize-none leading-relaxed px-2 py-1 min-h-[32px] max-h-[120px]"
+                                    />
                                     <button
-                                        onClick={() => router.push("/pricing")}
-                                        className="w-full py-3 border border-amber-200 bg-amber-50 text-amber-700 font-black rounded-[14px] text-sm flex items-center justify-center gap-2 hover:bg-amber-100 transition-colors"
+                                        onClick={handleAsk}
+                                        disabled={!qaInput.trim() || qaLoading}
+                                        className="w-9 h-9 rounded-[12px] bg-green flex items-center justify-center text-white shrink-0 hover:bg-green/90 disabled:opacity-30 transition-all active:scale-95"
                                     >
-                                        <Lock size={14} />
-                                        Upgrade to Pro for Q&A
+                                        <Send size={14} />
                                     </button>
                                 </div>
-                            )}
+                            </div>
                         </div>
                     )}
                 </motion.div>

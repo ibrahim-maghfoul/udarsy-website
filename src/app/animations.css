@@ -3,33 +3,44 @@
 
 /* ─── Fan diagram animations (FuturisticHero / Diagram) ─── */
 @keyframes fanDraw {
-  to { stroke-dashoffset: 0; }
+  from { stroke-dashoffset: 100; opacity: 0.2; }
+  to   { stroke-dashoffset: 0;   opacity: 1; }
 }
 
-@keyframes fanPulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.38; }
+@keyframes fanFlow {
+  0%   { stroke-dashoffset: 100; opacity: 0; }
+  15%  { opacity: 0.9; }
+  85%  { opacity: 0.9; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
 }
 
 .fan-line {
-  stroke-dasharray: 450;
-  stroke-dashoffset: 450;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
   opacity: 0;
-  transition: opacity 0.4s ease;
-  will-change: opacity;
+  will-change: stroke-dashoffset, opacity;
 }
 
 .fan-line.visible {
-  opacity: 1;
-  animation:
-    fanDraw 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-    fanPulse 2.5s ease-in-out infinite alternate 2.6s;
+  animation: fanDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fan-pulse {
+  stroke-dasharray: 22 78;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  will-change: stroke-dashoffset, opacity;
+}
+
+.fan-pulse.visible {
+  animation: fanFlow 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @media (max-width: 767px) {
   .fan-line.visible {
     stroke-dashoffset: 0 !important;
-    animation: fanPulse 2.5s ease-in-out infinite alternate;
+    opacity: 1 !important;
+    animation: none;
   }
 }
 
@@ -96,13 +107,14 @@
 
 .hcard-blob { position: relative; display: block; height: 100%; }
 .hcard-blob span {
-  position: absolute; top: 2px; width: 25%; height: 100%;
+  position: absolute; top: 2px; width: 34%; height: 100%;
   background: #3aaa6a; border-radius: 100%;
+  will-change: transform;
 }
-.hcard-blob span:nth-child(1) { left: 0%; }
-.hcard-blob span:nth-child(2) { left: 30%; }
-.hcard-blob span:nth-child(3) { left: 60%; }
-.hcard-blob span:nth-child(4) { left: 90%; }
+.hcard-blob span:nth-child(1) { left: -4%; }
+.hcard-blob span:nth-child(2) { left: 22%; }
+.hcard-blob span:nth-child(3) { left: 48%; }
+.hcard-blob span:nth-child(4) { left: 74%; }
 .hcard-blob.entering     span { transform: translate3d(0,150%,0)  scale(1.4); animation: card-blob-enter     0.45s forwards ease-in-out; }
 .hcard-blob.entering-top span { transform: translate3d(0,-150%,0) scale(1.4); animation: card-blob-enter-top 0.45s forwards ease-in-out; }
 .hcard-blob.active       span { transform: translateZ(0) scale(1.4); }
@@ -125,14 +137,21 @@
 
 /* ─── Chat message entrance (ChatFeatureSection) ─── */
 @keyframes msg-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
+  0%   { opacity: 0; transform: translateY(14px) scale(0.90); }
+  65%  { opacity: 1; transform: translateY(-2px) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30% { transform: translateY(-4px); opacity: 1; }
 }
 
 /* ─── Pause diagram animations when section is off-screen ─── */
 .diagram-paused .anim-flow,
 .diagram-paused .anim-shape-pop,
-.diagram-paused .fan-line.visible {
+.diagram-paused .fan-line.visible,
+.diagram-paused .fan-pulse.visible {
   animation-play-state: paused;
 }
 

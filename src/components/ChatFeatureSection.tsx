@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTranslations, useLocale } from "next-intl";
 import { DownloadButton } from "@/components/DownloadButton";
-import { MessageCircle, Users } from "lucide-react";
+import { MessageCircle, Users, Send, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 
 const GlobeSphere = dynamic(
@@ -25,151 +25,247 @@ function ChatWindow({ msgs, roomTitle, roomStatus, showCta, active }: {
   const router = useRouter();
   const t = useTranslations("Hero");
 
-  const [visible, setVisible] = useState<Set<number>>(new Set());
+  const [visibleCount, setVisibleCount] = useState(0);
+  const [typingMsg, setTypingMsg] = useState<Msg | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Messages appear one by one after section enters view
+  // Video-like loop: typing indicator → spring pop message → hold → replay
   useEffect(() => {
     if (!active) return;
+    let cancelled = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
-    msgs.forEach((msg, i) => {
-      timers.push(setTimeout(() => {
-        setVisible(prev => new Set([...prev, msg.id]));
-      }, 400 + i * 700));
-    });
+    const runCycle = () => {
+      if (cancelled) return;
+      setVisibleCount(0);
+      setTypingMsg(null);
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
 
-    return () => timers.forEach(clearTimeout);
+      let cursor = 250;
+      msgs.forEach((msg, i) => {
+        // Show typing indicator for this sender
+        timers.push(setTimeout(() => {
+          if (!cancelled) setTypingMsg(msg);
+        }, cursor));
+
+        cursor += 520;
+
+        // Pop the message in
+        timers.push(setTimeout(() => {
+          if (!cancelled) {
+            setTypingMsg(null);
+            setVisibleCount(i + 1);
+          }
+        }, cursor));
+
+        cursor += 580;
+      });
+
+      // Hold the completed conversation, then replay
+      timers.push(setTimeout(() => {
+        if (!cancelled) runCycle();
+      }, cursor + 2400));
+    };
+
+    runCycle();
+
+    return () => {
+      cancelled = true;
+      timers.forEach(clearTimeout);
+    };
   }, [active, msgs]);
 
-  // Keep the newest message in view: scroll the list to the bottom as each
-  // message is revealed, so it doesn't get clipped once they overflow.
+  // Keep the newest message or typing bubble in view
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [visible]);
+    if (el && (visibleCount > 0 || typingMsg)) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+  }, [visibleCount, typingMsg]);
 
 
   return (
-    <div className="w-full max-w-[420px] mx-auto" style={{ fontFamily: "var(--font-cairo),sans-serif" }}>
-        {/* Window chrome */}
-        <div style={{
-          background: "#ffffff",
-          borderRadius: 10,
-          overflow: "hidden",
-          boxShadow: "0 32px 80px rgba(1,8,4,0.60), 0 2px 12px rgba(58,170,106,0.10)",
-          border: "1px solid rgba(255,255,255,0.10)",
-        }}>
+    <div className="w-full max-w-[460px] mx-auto" style={{ fontFamily: "var(--font-cairo),sans-serif" }}>
+        {/* Modern study-room window */}
+        <div
+          className="bg-white overflow-hidden"
+          style={{
+            borderRadius: 24,
+            boxShadow: "0 32px 80px -12px rgba(1,12,6,0.72), 0 0 0 1px rgba(255,255,255,0.14)",
+          }}
+        >
 
-          {/* Title bar */}
-          <div style={{
-            display: "flex", alignItems: "center", gap: 10,
-            padding: "12px 16px",
-            background: "linear-gradient(to bottom, #f8fdfb, #f2faf5)",
-            borderBottom: "1px solid rgba(58,170,106,0.10)",
-          }}>
-            {/* macOS traffic lights */}
-            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-              <div style={{ width: 11, height: 11, borderRadius: "50%", background: "#ff5f57" }} />
-              <div style={{ width: 11, height: 11, borderRadius: "50%", background: "#ffbd2e" }} />
-              <div style={{ width: 11, height: 11, borderRadius: "50%", background: "#28c840" }} />
-            </div>
-
-            {/* Room info centered */}
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <div style={{
-                width: 28, height: 28, borderRadius: 9,
-                background: "rgba(58,170,106,0.10)", border: "1px solid rgba(58,170,106,0.18)",
-                display: "flex", alignItems: "center", justifyContent: "center", color: "#3aaa6a",
-              }}>
-                <Users size={14} strokeWidth={2.2} />
+          {/* Room header */}
+          <div
+            className="flex items-center justify-between gap-3 px-5 py-4"
+            style={{
+              background: "linear-gradient(180deg, #f8fcfa 0%, #f1f9f4 100%)",
+              borderBottom: "1px solid rgba(26,58,42,0.08)",
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{
+                  background: "linear-gradient(135deg, #3aaa6a 0%, #26824d 100%)",
+                  color: "#ffffff",
+                  boxShadow: "0 6px 14px -4px rgba(58,170,106,0.45)",
+                }}
+              >
+                <Users size={16} strokeWidth={2.2} />
               </div>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 800, color: "#1a3a2a", lineHeight: 1.2 }}>
+              <div className="min-w-0">
+                <div className="text-[13.5px] font-bold text-[#13291d] leading-tight truncate">
                   {roomTitle}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                  <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#3aaa6a",
-                    boxShadow: "0 0 4px rgba(58,170,106,0.6)", display: "inline-block" }} />
-                  <span style={{ fontSize: 9, fontWeight: 700, color: "rgba(58,170,106,0.70)",
-                    letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a] animate-pulse inline-block"
+                    style={{ boxShadow: "0 0 6px rgba(58,170,106,0.75)" }}
+                  />
+                  <span className="text-[10.5px] font-bold tracking-[0.04em] uppercase text-[#26824d]/80">
                     {roomStatus}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div style={{ width: 29 }} /> {/* balance spacer */}
+            {/* Active participants stack */}
+            <div className="flex items-center shrink-0">
+              <div className="flex -space-x-2 rtl:space-x-reverse">
+                {["/students/student-8.webp", "/students/student-4.webp", "/students/student-2.webp"].map((src, i) => (
+                  <Image
+                    key={i}
+                    src={src}
+                    alt=""
+                    width={24}
+                    height={24}
+                    unoptimized
+                    className="w-6 h-6 rounded-full object-cover ring-2 ring-white"
+                  />
+                ))}
+              </div>
+              <span className="ml-1.5 rtl:ml-0 rtl:mr-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3aaa6a]/12 text-[#1e7a46]">
+                +21
+              </span>
+            </div>
           </div>
 
           {/* Messages list */}
-          <div
-            ref={scrollRef}
-            style={{
-              padding: "14px 16px 10px",
-              display: "flex", flexDirection: "column", gap: 14,
-              minHeight: 220, maxHeight: 260,
-              overflowY: "hidden",
-              background: "#ffffff",
-            }}
-          >
-            {msgs.map(msg => {
-              const shown = visible.has(msg.id);
-              return (
-                <div
-                  key={msg.id}
-                  style={{
-                    display: "flex", alignItems: "flex-start", gap: 10,
-                    opacity: shown ? 1 : 0,
-                    animation: shown ? "msg-in 0.42s cubic-bezier(0.2,1,0.3,1) forwards" : "none",
-                  }}
-                >
-                  <Image
-                    src={msg.img} alt={msg.name}
-                    width={32} height={32}
-                    style={{ borderRadius: 10, objectFit: "cover", flexShrink: 0,
-                      border: "1.5px solid rgba(58,170,106,0.15)" }}
-                    unoptimized
-                  />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 3 }}>
-                      <span style={{ fontSize: 11.5, fontWeight: 800, color: "#1a3a2a" }}>{msg.name}</span>
-                      <span style={{ fontSize: 9.5, color: "rgba(26,58,42,0.35)", fontWeight: 500 }}>{msg.time}</span>
-                    </div>
-                    <div style={{ fontSize: 12.5, color: "rgba(26,58,42,0.72)", fontWeight: 500,
-                      lineHeight: 1.52, wordBreak: "break-word" }}>
-                      {msg.text}
+          <div className="relative bg-white">
+            <div
+              ref={scrollRef}
+              className="px-4 py-4 flex flex-col gap-3 min-h-[248px] max-h-[280px] overflow-y-hidden"
+            >
+              {msgs.slice(0, visibleCount).map(msg => {
+                const isTeacher = msg.id === 3;
+                return (
+                  <div
+                    key={msg.id}
+                    className="flex items-start gap-2.5 origin-bottom-left rtl:origin-bottom-right"
+                    style={{
+                      animation: "msg-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both",
+                    }}
+                  >
+                    <Image
+                      src={msg.img} alt={msg.name}
+                      width={34} height={34}
+                      className="w-[34px] h-[34px] rounded-full object-cover shrink-0 mt-0.5 ring-2 ring-[#3aaa6a]/15"
+                      unoptimized
+                    />
+                    <div
+                      className="flex-1 min-w-0 rounded-2xl px-3.5 py-2.5"
+                      style={{
+                        background: isTeacher
+                          ? "linear-gradient(135deg, rgba(58,170,106,0.10) 0%, rgba(58,170,106,0.04) 100%)"
+                          : "#f6f9f7",
+                        border: isTeacher
+                          ? "1px solid rgba(58,170,106,0.22)"
+                          : "1px solid rgba(26,58,42,0.06)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[12px] font-bold text-[#13291d] truncate">{msg.name}</span>
+                          {isTeacher && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full bg-[#3aaa6a]/15 text-[#1e7a46] text-[9.5px] font-bold shrink-0">
+                              <ShieldCheck size={10} strokeWidth={2.5} />
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-[#1a3a2a]/40 font-medium shrink-0">{msg.time}</span>
+                      </div>
+                      <div className="text-[13px] text-[#1a3a2a]/80 font-medium leading-[1.48] break-words">
+                        {msg.text}
+                      </div>
                     </div>
                   </div>
+                );
+              })}
+
+              {/* Live typing indicator before each message pops in */}
+              {typingMsg && (
+                <div
+                  key={`typing-${typingMsg.id}`}
+                  className="flex items-center gap-2.5 origin-bottom-left rtl:origin-bottom-right"
+                  style={{ animation: "msg-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both" }}
+                >
+                  <Image
+                    src={typingMsg.img} alt=""
+                    width={34} height={34}
+                    className="w-[34px] h-[34px] rounded-full object-cover shrink-0 ring-2 ring-[#3aaa6a]/20"
+                    unoptimized
+                  />
+                  <div
+                    className="inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5"
+                    style={{
+                      background: "#f1f9f4",
+                      border: "1px solid rgba(58,170,106,0.18)",
+                    }}
+                  >
+                    <span className="text-[11px] font-bold text-[#1e7a46]">{typingMsg.name}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a]" style={{ animation: "typing-dot 0.9s infinite 0s" }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a]" style={{ animation: "typing-dot 0.9s infinite 0.15s" }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a]" style={{ animation: "typing-dot 0.9s infinite 0.3s" }} />
+                    </span>
+                  </div>
                 </div>
-              );
-            })}
+              )}
+            </div>
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-6"
+              style={{ background: "linear-gradient(to top, #ffffff, transparent)" }}
+            />
           </div>
 
           {/* Input bar */}
-          <div style={{
-            padding: "10px 14px 14px",
-            borderTop: "1px solid rgba(58,170,106,0.08)",
-            background: "#fafcfb",
-          }}>
-            <div style={{
-              display: "flex", alignItems: "center", gap: 8,
-              background: "rgba(58,170,106,0.04)", border: "1px solid rgba(58,170,106,0.14)",
-              borderRadius: 12, padding: "8px 12px",
-            }}>
-              <span style={{ flex: 1, fontSize: 12, color: "rgba(26,58,42,0.8)", fontWeight: 500,
-                fontStyle: "italic" }}>
+          <div
+            className="px-4 py-3.5"
+            style={{
+              borderTop: "1px solid rgba(26,58,42,0.07)",
+              background: "#fafcfb",
+            }}
+          >
+            <div
+              className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2"
+              style={{
+                background: "#ffffff",
+                border: "1px solid rgba(26,58,42,0.10)",
+                boxShadow: "0 2px 8px -4px rgba(16,42,28,0.08)",
+              }}
+            >
+              <span className="flex-1 text-[12.5px] text-[#1a3a2a]/45 font-medium truncate">
                 {t("chat_input_placeholder") || "Reply to the room…"}
               </span>
-              <div style={{
-                width: 26, height: 26, borderRadius: 8, flexShrink: 0,
-                background: "rgba(58,170,106,0.12)", color: "#3aaa6a",
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
-                </svg>
+              <div
+                className="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-white"
+                style={{
+                  background: "linear-gradient(135deg, #3aaa6a 0%, #26824d 100%)",
+                  boxShadow: "0 4px 10px -2px rgba(58,170,106,0.45)",
+                }}
+              >
+                <Send size={13} strokeWidth={2.3} />
               </div>
             </div>
           </div>

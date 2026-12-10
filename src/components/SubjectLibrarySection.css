@@ -183,194 +183,329 @@
   z-index: 0;
 }
 
-/* ── Feature grid (half-out circle icons) ────────────────── */
+/* ── Feature grid (compact 4-col 400x220 interlocking L-frame + nested rect) ── */
 .sl-grid {
-  margin: 96px 0 0;
+  margin: 64px 0 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 40px;
+  gap: 16px;
 }
 
 .sl-card {
   position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0;
-  padding: 16px 48px 16px 56px;
-  min-height: 96px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(247, 252, 249, 0.9) 100%);
-  border: 1px solid rgba(58, 170, 106, 0.14);
-  border-radius: 10px;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 10px 28px -22px rgba(20, 40, 30, 0.18);
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.4s ease, border-color 0.4s ease;
+  width: 100%;
+  aspect-ratio: 400 / 220;
+  contain: layout style;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sl-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-  border: 1.5px solid #3aaa6a;
-  pointer-events: none;
-  z-index: 2;
-  /* Trace originates at the card's left edge (where the icon's center
-     sits). Paired with the delay below, this makes the outline appear
-     to spill out of the icon and run around the card. */
-  clip-path: circle(0% at 0% 50%);
-  /* Default (un-hovered) transition has NO delay — the trace retracts
-     immediately on mouse leave. */
-  transition: clip-path 0.55s cubic-bezier(0.34, 1.2, 0.64, 1) 0s;
+/* Bouncing particles inside L-shape (GPU transform only, paused off-screen) */
+@keyframes slBounce1 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25%      { transform: translate3d(68px, 34px, 0); }
+  50%      { transform: translate3d(130px, -10px, 0); }
+  75%      { transform: translate3d(42px, 42px, 0); }
+}
+
+@keyframes slBounce2 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33%      { transform: translate3d(-90px, -24px, 0); }
+  66%      { transform: translate3d(85px, 26px, 0); }
+}
+
+@keyframes slBounce3 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30%      { transform: translate3d(-110px, 32px, 0); }
+  65%      { transform: translate3d(40px, -18px, 0); }
+}
+
+@keyframes slBounce4 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  28%      { transform: translate3d(38px, -68px, 0); }
+  60%      { transform: translate3d(-34px, 44px, 0); }
+}
+
+@keyframes slBounce5 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  35%      { transform: translate3d(56px, -70px, 0); }
+  70%      { transform: translate3d(-18px, -36px, 0); }
+}
+
+@keyframes slBounce6 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25%      { transform: translate3d(-64px, 22px, 0); }
+  55%      { transform: translate3d(48px, -28px, 0); }
+  80%      { transform: translate3d(-20px, -12px, 0); }
+}
+
+@keyframes slBounce7 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33%      { transform: translate3d(74px, -18px, 0); }
+  66%      { transform: translate3d(-44px, 34px, 0); }
+}
+
+@keyframes slBounce8 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  28%      { transform: translate3d(-32px, -54px, 0); }
+  64%      { transform: translate3d(46px, 28px, 0); }
+}
+
+.sl-pt {
+  will-change: transform;
+  animation-play-state: paused;
+}
+
+.sl-root.is-visible .sl-pt {
+  animation-play-state: running;
+}
+
+.sl-pt--1 { animation: slBounce1 7.2s ease-in-out infinite; }
+.sl-pt--2 { animation: slBounce2 6.4s ease-in-out infinite; }
+.sl-pt--3 { animation: slBounce3 8.0s ease-in-out infinite; }
+.sl-pt--4 { animation: slBounce4 6.8s ease-in-out infinite; }
+.sl-pt--5 { animation: slBounce5 7.6s ease-in-out infinite; }
+.sl-pt--6 { animation: slBounce6 6.2s ease-in-out infinite; }
+.sl-pt--7 { animation: slBounce7 7.4s ease-in-out infinite; }
+.sl-pt--8 { animation: slBounce8 6.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-pt { animation: none; }
 }
 
 .sl-card:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 22px 44px -24px rgba(20, 60, 35, 0.28);
+  transform: translateY(-4px);
 }
 
-.sl-card:hover::before {
-  clip-path: circle(140% at 0% 50%);
-  /* The hover-in trace lags the icon ring just enough to feel like a
-     handoff — short enough to stay snappy. */
-  transition: clip-path 1s cubic-bezier(0.34, 1.2, 0.64, 1);
-}
-
-.sl-card__index {
+.sl-card__svg {
   position: absolute;
-  top: 16px;
-  right: 18px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: rgba(58, 170, 106, 0.55);
-  z-index: 3;
-}
-
-.sl-card__icon-wrap {
-  position: absolute;
-  left: -32px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 1.5px solid rgba(58, 170, 106, 0.18);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    0 12px 24px -12px rgba(58, 170, 106, 0.45);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sl-card:hover .sl-card__icon-wrap {
-  transform: translateY(-50%) scale(1.06) rotate(-2deg);
-}
-
-/* SVG ring that traces around the icon circle on card hover.
-   Stroke-dasharray = circumference (2 * π * 48 ≈ 301.6).
-   Starts fully offset (invisible), animates to 0 (revealed) clockwise from top. */
-.sl-card__icon-trace {
-  position: absolute;
-  inset: -1px;
-  width: calc(100% + 2px);
-  height: calc(100% + 2px);
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
+  pointer-events: none;
+  z-index: 0;
 }
 
-/* RTL flips the icon to the right of the card, so rotate 180° to put
-   the trace start point on that side too. */
-[dir="rtl"] .sl-card__icon-trace {
-  transform: rotate(180deg);
-}
-
-/* Each path is a half-circle of radius 48 → length = π × 48 ≈ 150.8.
-   Both start at 9 o'clock and animate to fully visible — one paints
-   the bottom half, the other paints the top half. */
-.sl-card__icon-trace__path {
-  fill: none;
-  stroke: #3aaa6a;
-  stroke-width: 2.5;
+.sl-card__trace {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
   stroke-linecap: round;
-  stroke-dasharray: 150.8;
-  stroke-dashoffset: 150.8;
-  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sl-card:hover .sl-card__icon-trace__path {
+.sl-card:hover .sl-card__trace {
   stroke-dashoffset: 0;
 }
 
-.sl-card__text {
-  min-width: 0;
-  flex: 1;
+.sl-card__nested {
+  transition: stroke 0.35s ease;
 }
 
-/* the icon image sits centered inside the circle with breathing room
-   from the green ring. Its own border-radius keeps it perfectly round. */
+.sl-card:hover .sl-card__nested {
+  stroke: rgba(58, 170, 106, 0.45);
+}
+
+/* Top horizontal arm (top 40% of card) */
+.sl-card__arm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2;
+}
+
+.sl-card__icon-wrap {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+}
+
+.sl-card:hover .sl-card__icon-wrap {
+  transform: scale(1.06);
+  border-color: #86efac;
+}
+
 .sl-card__icon-img {
-  width: 50px;
-  height: 50px;
+  width: 24px;
+  height: 24px;
   object-fit: cover;
-  border-radius: 50%;
+  border-radius: 6px;
   display: block;
 }
 
 .sl-card__title {
-  margin: 0 0 8px;
-  font-size: 16px;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
   font-weight: 700;
-  color: #131e17;
-  letter-spacing: -0.005em;
+  line-height: 1.2;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Left vertical leg (left 32% width, bottom 60% height) */
+.sl-card__leg {
+  position: absolute;
+  top: 42%;
+  bottom: 8%;
+  left: 0;
+  width: 32%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sl-card__index {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #a7f3d0;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.sl-card:hover .sl-card__index {
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.sl-card__leg-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+}
+
+.sl-card__leg-bars span {
+  width: 3px;
+  border-radius: 999px;
+  background: rgba(167, 243, 208, 0.45);
+  transition: background 0.3s ease;
+}
+
+.sl-card__leg-bars span:nth-child(1) { height: 6px; }
+.sl-card__leg-bars span:nth-child(2) { height: 11px; }
+.sl-card__leg-bars span:nth-child(3) { height: 14px; }
+
+.sl-card:hover .sl-card__leg-bars span {
+  background: #6ee7b7;
+}
+
+/* Smaller nested rectangle body (left 34.5%, top 44.5%, right 0, bottom 0) */
+.sl-card__body {
+  position: absolute;
+  top: 44.5%;
+  left: 34.5%;
+  right: 0;
+  bottom: 0;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 2;
 }
 
 .sl-card__desc {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: rgba(35, 50, 42, 0.62);
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: rgba(26, 58, 42, 0.72);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .sl-card__arrow {
-  position: absolute;
-  bottom: 18px;
-  right: 18px;
-  width: 30px;
-  height: 30px;
+  align-self: flex-end;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(58, 170, 106, 0.12);
+  color: #1e7a46;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #3aaa6a 0%, #2d8a52 100%);
-  color: #ffffff;
-  opacity: 0;
-  transform: translate(-6px, 6px);
-  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 3;
-  box-shadow: 0 8px 18px -10px rgba(58, 170, 106, 0.6);
+  transition: background 0.3s ease, color 0.3s ease, transform 0.3s ease;
 }
 
 .sl-card__arrow svg {
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
 }
 
 .sl-card:hover .sl-card__arrow {
-  opacity: 1;
-  transform: translate(0, 0);
+  background: #3aaa6a;
+  color: #ffffff;
+  transform: translateX(2px);
 }
 
-/* RTL — flip header layout, pill row direction, card icon to the right */
+/* Inverted card (white L-frame + deep-emerald nested rectangle) */
+.sl-card--inv .sl-card__icon-wrap {
+  background: #f3faf6;
+  border-color: rgba(58, 170, 106, 0.25);
+}
+
+.sl-card--inv:hover .sl-card__icon-wrap {
+  border-color: #3aaa6a;
+}
+
+.sl-card--inv .sl-card__title {
+  color: #13291d;
+}
+
+.sl-card--inv .sl-card__index {
+  color: #1e7a46;
+}
+
+.sl-card--inv:hover .sl-card__index {
+  color: #3aaa6a;
+}
+
+.sl-card--inv .sl-card__leg-bars span {
+  background: rgba(58, 170, 106, 0.32);
+}
+
+.sl-card--inv:hover .sl-card__leg-bars span {
+  background: #3aaa6a;
+}
+
+.sl-card--inv .sl-card__desc {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.sl-card--inv .sl-card__arrow {
+  background: rgba(167, 243, 208, 0.18);
+  color: #a7f3d0;
+}
+
+.sl-card--inv:hover .sl-card__arrow {
+  background: #3aaa6a;
+  color: #ffffff;
+}
+
+/* RTL — mirror L-frame and nested rectangle */
 [dir="rtl"] .sl-hero {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
 }
@@ -386,35 +521,26 @@
   text-align: right;
 }
 
-[dir="rtl"] .sl-card {
-  padding: 16px 56px 16px 48px;
+[dir="rtl"] .sl-card__svg {
+  transform: scaleX(-1);
 }
 
-[dir="rtl"] .sl-card__icon-wrap {
+[dir="rtl"] .sl-card__leg {
   left: auto;
-  right: -32px;
+  right: 0;
 }
 
-[dir="rtl"] .sl-card::before {
-  clip-path: circle(0% at 100% 50%);
-}
-
-[dir="rtl"] .sl-card:hover::before {
-  clip-path: circle(140% at 100% 50%);
-}
-
-[dir="rtl"] .sl-card__index {
-  right: auto;
-  left: 18px;
-}
-
-[dir="rtl"] .sl-card__arrow {
-  right: auto;
-  left: 18px;
+[dir="rtl"] .sl-card__body {
+  left: 0;
+  right: 34.5%;
 }
 
 [dir="rtl"] .sl-card__arrow svg {
   transform: scaleX(-1);
+}
+
+[dir="rtl"] .sl-card:hover .sl-card__arrow {
+  transform: translateX(-2px);
 }
 
 /* ── Entry animation — staggered fade-up when scrolled into view ─── */
@@ -541,22 +667,84 @@
   }
 
   .sl-grid {
-    margin-top: 64px;
-    gap: 40px;
+    margin-top: 52px;
+    gap: 16px;
   }
 
   .sl-card {
-    padding: 14px 46px 14px 52px;
-    min-height: 88px;
+    min-height: 0;
   }
 }
 
 @media (max-width: 540px) {
   .sl-shell {
-    padding: 56px 40px 64px;
+    padding: 56px 14px 64px;
   }
 
   .sl-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sl-card__arm {
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .sl-card__icon-wrap {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+  }
+
+  .sl-card__icon-img {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+
+  .sl-card__title {
+    font-size: 11px;
+  }
+
+  .sl-card__index {
+    font-size: 11.5px;
+  }
+
+  .sl-card__leg {
+    gap: 4px;
+  }
+
+  .sl-card__leg-bars {
+    height: 10px;
+    gap: 2px;
+  }
+
+  .sl-card__leg-bars span {
+    width: 2px;
+  }
+
+  .sl-card__leg-bars span:nth-child(1) { height: 4px; }
+  .sl-card__leg-bars span:nth-child(2) { height: 7px; }
+  .sl-card__leg-bars span:nth-child(3) { height: 10px; }
+
+  .sl-card__body {
+    padding: 7px 8px;
+  }
+
+  .sl-card__desc {
+    font-size: 9.5px;
+    line-height: 1.3;
+    -webkit-line-clamp: 3;
+  }
+
+  .sl-card__arrow {
+    width: 16px;
+    height: 16px;
+  }
+
+  .sl-card__arrow svg {
+    width: 8px;
+    height: 8px;
   }
 }

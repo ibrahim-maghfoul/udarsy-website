@@ -20,10 +20,21 @@ const PORT = '3000';
 // whole command as one string (not args + shell:true) to avoid the DEP0190 warning.
 const cmd = isWin ? `next dev -p ${PORT}` : 'next';
 const args = isWin ? [] : ['dev', '-p', PORT];
+
+// Cap Node heap so dev compilation cannot exhaust Windows RAM and freeze the machine.
+const existingNodeOpts = process.env.NODE_OPTIONS || '';
+const nodeOpts = existingNodeOpts.includes('--max-old-space-size')
+  ? existingNodeOpts
+  : `${existingNodeOpts} --max-old-space-size=2048`.trim();
+
 const child = spawn(cmd, args, {
   stdio: 'inherit',
   shell: isWin,
   detached: !isWin,
+  env: {
+    ...process.env,
+    NODE_OPTIONS: nodeOpts,
+  },
 });
 
 let shuttingDown = false;

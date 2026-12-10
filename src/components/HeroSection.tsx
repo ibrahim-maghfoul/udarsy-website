@@ -30,102 +30,160 @@ const ease = (t: number) => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
 
 const TWO_PI = Math.PI * 2;
 
-// Canvas draw — zero string allocation, zero DOM manipulation
-function drawWavySeg(
+function getCurvePt(from: Pt, to: Pt, ctrl: Pt, t: number): Pt {
+    const inv = 1 - t;
+    return {
+        x: inv * inv * from.x + 2 * inv * t * ctrl.x + t * t * to.x,
+        y: inv * inv * from.y + 2 * inv * t * ctrl.y + t * t * to.y,
+    };
+}
+
+function drawCurvedSeg(
     ctx: CanvasRenderingContext2D,
-    from: Pt, to: Pt,
+    from: Pt, to: Pt, ctrl: Pt,
+    tailFrac: number, frontFrac: number
+) {
+    if (frontFrac <= 0 || tailFrac >= frontFrac) return;
+    const N = 24;
+    for (let i = 0; i <= N; i++) {
+        const f = tailFrac + (frontFrac - tailFrac) * (i / N);
+        const p = getCurvePt(from, to, ctrl, f);
+        i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+    }
+}
+
+function drawWavyCurveSeg(
+    ctx: CanvasRenderingContext2D,
+    from: Pt, to: Pt, ctrl: Pt,
     tailFrac: number, frontFrac: number,
     amplitude: number, frequency: number, phaseShift: number
 ) {
     if (frontFrac <= 0 || tailFrac >= frontFrac) return;
-    const dx = to.x - from.x, dy = to.y - from.y;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len < 1) return;
-    const nx = -dy / len, ny = dx / len;
-    const N = 16;
+    const N = 24;
     for (let i = 0; i <= N; i++) {
         const f = tailFrac + (frontFrac - tailFrac) * (i / N);
-        const bx = from.x + dx * f, by = from.y + dy * f;
-        const w = Math.sin(f * frequency * TWO_PI + phaseShift) * amplitude;
-        i === 0 ? ctx.moveTo(bx + nx * w, by + ny * w) : ctx.lineTo(bx + nx * w, by + ny * w);
+        const p = getCurvePt(from, to, ctrl, f);
+        const pNext = getCurvePt(from, to, ctrl, Math.min(1, f + 0.01));
+        const dx = pNext.x - p.x, dy = pNext.y - p.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const envelope = Math.sin(f * Math.PI);
+        const w = Math.sin(f * frequency * TWO_PI + phaseShift) * amplitude * envelope;
+        i === 0 ? ctx.moveTo(p.x + nx * w, p.y + ny * w) : ctx.lineTo(p.x + nx * w, p.y + ny * w);
     }
-}
-
-function drawStraightSeg(
-    ctx: CanvasRenderingContext2D,
-    from: Pt, to: Pt, tailFrac: number, frontFrac: number
-) {
-    if (frontFrac <= 0 || tailFrac >= frontFrac) return;
-    ctx.moveTo(from.x + (to.x - from.x) * tailFrac, from.y + (to.y - from.y) * tailFrac);
-    ctx.lineTo(from.x + (to.x - from.x) * frontFrac, from.y + (to.y - from.y) * frontFrac);
 }
 
 
 // Shared goo filter — defined once in HeroSection root, referenced by all cards
 const GOO_FILTER_ID = "hcard-goo";
 
-// ─── BlobWave layer ───────────────────────────────────────────────────────────
+// ─── BlobWave layer (pure GPU-composited transform, no SVG blur filter) ───────
 function BlobWave({ phase }: { phase: CardPhase | 'entering-top' | 'leaving-top' }) {
-    if (phase === 'idle' || phase === 'active') return null;
+    if (phase === 'idle') return null;
     return (
         <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 0, pointerEvents: 'none', borderRadius: 'inherit' }}>
-            <div className={`hcard-blob ${phase}`} style={{ filter: `url('#${GOO_FILTER_ID}')` }}>
+            <div className={`hcard-blob ${phase}`}>
                 <span /><span /><span /><span />
             </div>
         </div>
     );
 }
 
-// ─── Desktop card (memoized — only re-renders when its own props change) ──────
-const DesktopCard = memo(function DesktopCard({ card, phase, isActive, badgeVal }: {
-    card: { id: string; icon: React.ReactNode; title: string; msg: string; color: string; iconColor: string };
+// ─── Notched SVG Card Path (matches NewsCard concave-cutout craft) ────────────
+const HC_W = 198;
+const HC_H = 74;
+const HERO_CARD_PATH = [
+    "M 52 0",
+    `L ${HC_W - 16} 0 A 16 16 0 0 1 ${HC_W} 16`,
+    `L ${HC_W} 42 A 10 10 0 0 1 ${HC_W - 10} 52`,
+    `L 174 52 A 12 12 0 0 0 162 64`,
+    `A 10 10 0 0 1 152 ${HC_H}`,
+    `L 16 ${HC_H} A 16 16 0 0 1 0 ${HC_H - 16}`,
+    "L 0 50 A 10 10 0 0 1 10 40",
+    "L 30 40 A 12 12 0 0 0 42 28",
+    "L 42 10 A 10 10 0 0 1 52 0",
+    "Z",
+].join(" ");
+
+// ─── Desktop card (memoized — compact, zero-shadow, notched SVG shape) ───────
+const DesktopCard = memo(function DesktopCard({ card, index, phase, isActive }: {
+    card: { id: string; icon: React.ReactNode; title: string; msg: string };
+    index: number;
     phase: CardPhase;
     isActive: boolean;
-    badgeVal: number;
 }) {
     const isLight = phase === 'entering' || phase === 'active';
+    const numLabel = String(index + 1).padStart(2, '0');
     return (
-        <div id={card.id}
-            className={`relative overflow-hidden flex items-center gap-[10px]
-                transition-all duration-500 border-[1.5px] z-[5]
-                ${isLight
-                    ? 'bg-green-deep border-green-deep shadow-[0_6px_28px_rgba(45,138,82,0.40),0_0_0_2.5px_#2d8a52]'
-                    : 'bg-[#e1f2e9] border-[#a8d4bb] shadow-[0_2px_12px_rgba(58,170,106,0.12)]'
-                }`}
-            style={{
-                width: 'clamp(142px,15.5vw,192px)',
-                borderRadius: '10px',
-                padding: '11px 13px',
-            }}>
-            <BlobWave phase={phase} />
+        <div
+            id={card.id}
+            className="relative z-[5] shrink-0"
+            style={{ width: HC_W, height: HC_H }}
+        >
+            {/* Notched SVG body */}
+            <svg
+                width={HC_W}
+                height={HC_H}
+                viewBox={`0 0 ${HC_W} ${HC_H}`}
+                className="block w-full h-full overflow-visible pointer-events-none"
+                aria-hidden="true"
+            >
+                <path
+                    d={HERO_CARD_PATH}
+                    fill={phase === 'active' ? "#3aaa6a" : "#f7fbf8"}
+                    stroke={isLight ? "#2d8a52" : "rgba(58,170,106,0.32)"}
+                    strokeWidth="1.5"
+                />
+            </svg>
 
-            {/* Icon well */}
-            <div className="relative flex-shrink-0 flex items-center justify-center z-10 transition-all duration-300"
+            {/* Liquid gooey wave fill clipped to the exact notched card shape */}
+            <div
+                aria-hidden="true"
                 style={{
-                    width: 34, height: 34,
-                    borderRadius: 11,
-                    background: isLight
-                        ? 'rgba(255,255,255,0.22)'
-                        : 'rgba(58,170,106,0.20)',
-                    boxShadow: isLight ? '0 1px 8px rgba(0,0,0,0.10)' : '0 0 0 1px rgba(58,170,106,0.25)',
-                }}>
-                <span className="relative z-10 transition-colors duration-300 text-[#3aaa6a]" style={isLight ? { color: 'white' } : {}}>
-                    {card.icon}
-                </span>
-                {/* Badge */}
-                <span className={`absolute -top-[5px] -right-[5px] w-[14px] h-[14px] bg-white text-green text-[7px] font-black rounded-full flex items-center justify-center shadow-[0_1px_6px_rgba(58,170,106,0.55)] transition-opacity duration-200 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
-                    {badgeVal}
-                </span>
+                    position: 'absolute',
+                    inset: 0,
+                    clipPath: `path('${HERO_CARD_PATH}')`,
+                    pointerEvents: 'none',
+                }}
+            >
+                <BlobWave phase={phase} />
             </div>
 
-            {/* Text */}
-            <div className="flex flex-col gap-[3px] min-w-0 relative z-10">
-                <div className={`text-[12px] font-black leading-[1.2] truncate transition-colors duration-300 tracking-tight ${isLight ? 'text-white' : 'text-[#1a5c38]'}`}>
-                    {card.title}
-                </div>
-                <div className={`text-[10px] font-semibold leading-[1.4] truncate transition-colors duration-300 ${isLight ? 'text-white' : 'text-[#155028]'}`}>
-                    {card.msg}
-                </div>
+            {/* Top-left circular icon tucked into the concave cutout */}
+            <div
+                className="absolute top-0 left-0 w-[36px] h-[36px] rounded-full flex items-center justify-center z-10 transition-colors duration-200"
+                style={{
+                    background: isLight ? "#3aaa6a" : "#e6f5ec",
+                    color: isLight ? "#ffffff" : "#227446",
+                    border: isLight ? "1.5px solid #2d8a52" : "1.5px solid rgba(58,170,106,0.25)",
+                }}
+            >
+                {card.icon}
+            </div>
+
+            {/* Bottom-right index pill tucked into the bottom concave cutout */}
+            <div
+                className="absolute bottom-0 right-0 w-[30px] h-[18px] rounded-full flex items-center justify-center z-10 font-mono text-[9.5px] font-bold tracking-[0.06em] transition-colors duration-200"
+                style={{
+                    background: isLight ? "#3aaa6a" : "#e6f5ec",
+                    color: isLight ? "#ffffff" : "#227446",
+                }}
+            >
+                {numLabel}
+            </div>
+
+            {/* Title — sits to the right of the top-left icon cutout */}
+            <div
+                className={`absolute top-[9px] left-[50px] right-[12px] z-10 text-[12.5px] font-bold leading-[1.2] truncate tracking-[-0.01em] transition-colors duration-200 ${isLight ? "text-white" : "text-[#13291d]"}`}
+            >
+                {card.title}
+            </div>
+
+            {/* Subtitle — sits below, clear of the bottom-right index cutout */}
+            <div
+                className={`absolute bottom-[10px] left-[13px] right-[42px] z-10 text-[10.5px] font-medium leading-[1.25] truncate transition-colors duration-200 ${isLight ? "text-white/90" : "text-[#1a3a2a]/65"}`}
+            >
+                {card.msg}
             </div>
         </div>
     );
@@ -207,27 +265,33 @@ const MobileCardList = memo(function MobileCardList({ cards }: {
     }, [advanceSequence]);
 
     return (
-        <div className="flex flex-col gap-2 w-full">
-            {cards.map(card => {
+        <div className="flex flex-col gap-2.5 w-full">
+            {cards.map((card, idx) => {
                 const phase = phases[card.id] ?? 'idle';
                 const isLight = phase === 'entering' || phase === 'active';
                 const isLeaving = phase === 'leaving';
 
                 return (
                     <div key={card.id} id={`${card.id}-mobile`}
-                        className={`rounded-[10px] p-3 flex items-center gap-3 relative overflow-hidden
-                            transition-[box-shadow,background] duration-500 border
-                            ${isLight ? 'bg-green-deep border-green-deep shadow-[0_4px_20px_rgba(45,138,82,0.3)]' : 'bg-white border-gray-100 shadow-sm'}`}>
+                        className={`rounded-2xl p-3 flex items-center gap-3 relative overflow-hidden border
+                            ${phase === 'active'
+                                ? 'bg-[#3aaa6a] border-[#2d8a52]'
+                                : 'bg-[#f7fbf8] border-[#3aaa6a]/25'
+                            }`}>
                         <BlobWave phase={phase} />
-                        <div className="w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center relative z-10 transition-[background,color] duration-300"
-                            style={isLight ? { background: 'rgba(255,255,255,0.25)', color: 'white' } : { background: 'rgba(58,170,106,0.1)', color: '#3aaa6a' }}>
+                        <div className="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center relative z-10 transition-colors duration-200"
+                            style={isLight
+                                ? { background: 'rgba(255,255,255,0.22)', color: '#ffffff' }
+                                : { background: '#e6f5ec', color: '#227446' }}>
                             {card.icon}
                         </div>
-                        <div className="flex flex-col gap-0.5 min-w-0 relative z-10">
-                            <div className={`text-[12px] font-bold leading-snug truncate transition-colors duration-300 ${isLight ? 'text-white' : 'text-dark'}`}>{card.title}</div>
-                            <div className={`text-[10.5px] leading-snug truncate transition-colors duration-300 ${isLight ? 'text-white' : 'text-dark/70'}`}>{card.msg}</div>
+                        <div className="flex flex-col gap-0.5 min-w-0 flex-1 relative z-10">
+                            <div className={`text-[12.5px] font-bold leading-snug truncate transition-colors duration-200 ${isLight ? 'text-white' : 'text-[#13291d]'}`}>{card.title}</div>
+                            <div className={`text-[11px] font-medium leading-snug truncate transition-colors duration-200 ${isLight ? 'text-white/90' : 'text-[#1a3a2a]/65'}`}>{card.msg}</div>
                         </div>
-                        <div className={`ml-auto w-2 h-2 rounded-full bg-white flex-shrink-0 relative z-10 transition-opacity duration-300 ${(isLight || isLeaving) ? 'opacity-100' : 'opacity-0'}`} />
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-[0.06em] flex-shrink-0 relative z-10 transition-colors duration-200 ${(isLight || isLeaving) ? 'bg-white/25 text-white' : 'bg-[#e6f5ec] text-[#227446]'}`}>
+                            {String(idx + 1).padStart(2, '0')}
+                        </span>
                     </div>
                 );
             })}
@@ -241,15 +305,14 @@ export function HeroSection() {
     const isLowEnd = useIsLowEndDevice();
 
     const cardsData = useMemo(() => [
-        { id: "card-0", icon: <BookOpen size={15} />, title: t('card0_title'), msg: t('card0_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
-        { id: "card-1", icon: <TrendingUp size={15} />, title: t('card1_title'), msg: t('card1_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
-        { id: "card-2", icon: <Newspaper size={15} />, title: t('card2_title'), msg: t('card2_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
-        { id: "card-3", icon: <UdarsyLogo className="w-[15px] h-[15px]" color="#3aaa6a" />, title: t('card3_title'), msg: t('card3_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
+        { id: "card-0", icon: <BookOpen size={18} strokeWidth={2} />, title: t('card0_title'), msg: t('card0_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
+        { id: "card-1", icon: <TrendingUp size={18} strokeWidth={2} />, title: t('card1_title'), msg: t('card1_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
+        { id: "card-2", icon: <Newspaper size={18} strokeWidth={2} />, title: t('card2_title'), msg: t('card2_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
+        { id: "card-3", icon: <UdarsyLogo className="w-[18px] h-[18px]" color="currentColor" />, title: t('card3_title'), msg: t('card3_msg'), color: "#e8f5ee", iconColor: "#3aaa6a" },
         // eslint-disable-next-line react-hooks/exhaustive-deps
     ], [t]);
 
     const [activeIdx, setActiveIdx] = useState(0);
-    const [badgeVal, setBadgeVal] = useState(3);
     const [cardPhases, setCardPhases] = useState<Record<string, CardPhase>>(
         () => Object.fromEntries(CARD_IDS.map((id, i) => [id, i === 0 ? 'active' : 'idle']))
     );
@@ -306,7 +369,7 @@ export function HeroSection() {
             posValid = false;
             const parent = canvas.parentElement;
             if (!parent) return;
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             cw = parent.offsetWidth;
             ch = parent.offsetHeight;
             canvas.width = cw * dpr;
@@ -389,32 +452,44 @@ export function HeroSection() {
             const w2Front = Math.min(Math.max(0, rawT - W2_FRONT_LAG), 1.0);
             const w2Tail = Math.max(0, rawT - W2_TAIL_LAG);
 
+            // Outward circular arc control point around the center diagram
+            const midX = (from.x + to.x) * 0.5;
+            const midY = (from.y + to.y) * 0.5;
+            const outX = midX - cw * 0.5;
+            const outY = midY - ch * 0.5;
+            const outLen = Math.sqrt(outX * outX + outY * outY) || 1;
+            const segLen = Math.hypot(to.x - from.x, to.y - from.y);
+            const arcLift = Math.min(140, segLen * 0.30);
+            const ctrl: Pt = {
+                x: midX + (outX / outLen) * arcLift,
+                y: midY + (outY / outLen) * arcLift,
+            };
+
             ctx.clearRect(0, 0, cw, ch);
 
-            // Wavy line 2 — dark green
-            ctx.lineWidth = 2.5;
+            // Wavy line 2 — dark green along the circular curve
+            ctx.lineWidth = 2.2;
             ctx.strokeStyle = '#166534';
             ctx.beginPath();
-            drawWavySeg(ctx, from, to, ease(Math.min(w2Tail, 1.0)), ease(w2Front), 18, 1.5, Math.PI);
+            drawWavyCurveSeg(ctx, from, to, ctrl, ease(Math.min(w2Tail, 1.0)), ease(w2Front), 18, 1.5, Math.PI);
             ctx.stroke();
 
-            // Wavy line 1 — dark green
+            // Wavy line 1 — dark green along the circular curve
             ctx.beginPath();
-            drawWavySeg(ctx, from, to, ease(Math.min(w1Tail, 1.0)), ease(w1Front), 18, 1.5, 0);
+            drawWavyCurveSeg(ctx, from, to, ctrl, ease(Math.min(w1Tail, 1.0)), ease(w1Front), 18, 1.5, 0);
             ctx.stroke();
 
-            // Main line — main green
+            // Main line — main green along the circular curve
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#3aaa6a';
             ctx.beginPath();
-            drawStraightSeg(ctx, from, to, mainTailE, mainFrontE);
+            drawCurvedSeg(ctx, from, to, ctrl, mainTailE, mainFrontE);
             ctx.stroke();
 
-            // Dot
-            const dotX = from.x + (to.x - from.x) * mainFrontE;
-            const dotY = from.y + (to.y - from.y) * mainFrontE;
+            // Leading small ball
+            const headPt = getCurvePt(from, to, ctrl, mainFrontE);
             ctx.beginPath();
-            ctx.arc(dotX, dotY, 5, 0, TWO_PI);
+            ctx.arc(headPt.x, headPt.y, 4.5, 0, TWO_PI);
             ctx.fillStyle = '#3aaa6a';
             ctx.fill();
 
@@ -446,29 +521,12 @@ export function HeroSection() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    useEffect(() => {
-        setBadgeVal(3);
-        const iv = setInterval(() => setBadgeVal(p => Math.max(0, p - 1)), HOLD_MS / 3);
-        return () => clearInterval(iv);
-    }, [activeIdx]);
-
     return (
         <div
             id="hero-scene-container"
             className="hidden md:flex relative flex-col items-stretch overflow-visible min-h-[600px] py-6"
-            style={{ opacity: 1 }}
+            style={{ opacity: 1, contain: 'layout style' }}
         >
-            {/* Shared goo filter — one definition for all BlobWave cards */}
-            <svg style={{ position: 'absolute', width: 0, height: 0 }} aria-hidden="true">
-                <defs>
-                    <filter id={GOO_FILTER_ID}>
-                        <feGaussianBlur in="SourceGraphic" result="blur" stdDeviation="10" />
-                        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 21 -7" result="goo" />
-                        <feBlend in2="goo" in="SourceGraphic" result="mix" />
-                    </filter>
-                </defs>
-            </svg>
-
             {/* Canvas for line animation */}
             <canvas
                 ref={canvasRef}
@@ -493,18 +551,18 @@ export function HeroSection() {
                 <div className="flex flex-col justify-between items-end px-[clamp(8px,2vw,36px)] py-1 min-w-0 overflow-hidden">
                     {[cardsData[0], cardsData[3]].map(card => (
                         <DesktopCard key={card.id} card={card}
+                            index={CARD_INDEX[card.id]}
                             phase={cardPhases[card.id] ?? 'idle'}
-                            isActive={activeIdx === CARD_INDEX[card.id]}
-                            badgeVal={badgeVal} />
+                            isActive={activeIdx === CARD_INDEX[card.id]} />
                     ))}
                 </div>
                 <div><Diagram /></div>
                 <div className="flex flex-col justify-between items-start px-[clamp(8px,2vw,36px)] py-1 min-w-0 overflow-hidden">
                     {[cardsData[1], cardsData[2]].map(card => (
                         <DesktopCard key={card.id} card={card}
+                            index={CARD_INDEX[card.id]}
                             phase={cardPhases[card.id] ?? 'idle'}
-                            isActive={activeIdx === CARD_INDEX[card.id]}
-                            badgeVal={badgeVal} />
+                            isActive={activeIdx === CARD_INDEX[card.id]} />
                     ))}
                 </div>
             </div>

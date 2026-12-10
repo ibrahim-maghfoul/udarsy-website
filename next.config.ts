@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   // cheap DigitalOcean droplet. No effect on local dev.
   output: 'standalone',
   turbopack: {
+    root: path.resolve(__dirname),
     resolveAlias: {
       'next/dist/build/polyfills/polyfill-module': './src/polyfills-modern.js',
     },
@@ -147,6 +148,10 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion', 'date-fns'],
     optimizeCss: !isDev,
+    // Next 16 enables persistent Turbopack dev disk cache by default; on Windows
+    // abrupt exits/crashes corrupt .next/dev/cache/turbopack (~640 MB) and cause
+    // `Compiling /` to hang indefinitely on subsequent runs.
+    turbopackFileSystemCacheForDev: false,
   },
 };
 

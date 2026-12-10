@@ -64,10 +64,10 @@ if (isWin) {
   }
 }
 
-// 3. wipe a production build that would hang dev
-const buildMarkers = ['.next/standalone', '.next/BUILD_ID'];
+// 3. wipe a production build or legacy Turbopack disk cache that would hang dev
+const buildMarkers = ['.next/standalone', '.next/BUILD_ID', '.next/dev/cache/turbopack'];
 const polluted = buildMarkers.some((m) => existsSync(m));
 if (polluted) {
   rmSync('.next', { recursive: true, force: true });
-  console.log('predev: cleared a production build from .next (would hang `next dev`)');
+  console.log('predev: cleared stale/polluted .next cache');
 }

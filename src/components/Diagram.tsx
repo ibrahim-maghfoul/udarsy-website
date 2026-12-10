@@ -33,7 +33,7 @@ function AnimatedConnectLine({ x1, y1, x2, y2, delay = 0 }: { x1: number, y1: nu
                 className="anim-flow" style={{ animationDelay: `${delay + 0.3}s`, opacity: 0.6 }} />
             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#3aaa6a" strokeWidth="2.5" strokeLinecap="round"
                 pathLength="100" strokeDasharray="100 100"
-                className="anim-flow drop-shadow-[0_0_4px_rgba(58,170,106,0.8)]" style={{ animationDelay: `${delay}s` }} />
+                className="anim-flow" style={{ animationDelay: `${delay}s` }} />
         </g>
     );
 }
@@ -51,12 +51,17 @@ export function Diagram() {
     const rawId = useId();
     const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
     const fanLinesRef = useRef<SVGPathElement[]>([]);
+    const fanPulsesRef = useRef<SVGPathElement[]>([]);
     const rootRef = useRef<HTMLDivElement>(null);
-    const [randomDelays, setRandomDelays] = useState<number[]>([]);
+    const [lineOrder, setLineOrder] = useState<number[]>([0, 1, 2, 3, 4, 5, 6, 7, 8]);
 
     useEffect(() => {
-        const delays = Array.from({ length: 9 }, () => Math.random() * 0.8);
-        setRandomDelays(delays);
+        const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+        }
+        setLineOrder(order);
 
         // Pause all CSS animations when Diagram is off-screen
         const visObs = new IntersectionObserver(([e]) => {
@@ -68,13 +73,11 @@ export function Diagram() {
             (entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
-                        fanLinesRef.current.forEach((el, i) => {
-                            if (!el) return;
-                            el.classList.add("visible");
-                            setTimeout(() => {
-                                el.style.opacity = '1';
-                                el.style.strokeDashoffset = '0';
-                            }, (delays[i] || 0) * 1000);
+                        fanLinesRef.current.forEach((el) => {
+                            if (el) el.classList.add("visible");
+                        });
+                        fanPulsesRef.current.forEach((el) => {
+                            if (el) el.classList.add("visible");
                         });
                         observer.disconnect();
                     }
@@ -181,8 +184,8 @@ export function Diagram() {
                     </clipPath>
                 </defs>
 
-                {/* Fan Lines (Trails) */}
-                <g filter={`url(#fanGlow${uid})`}>
+                {/* Fan Lines (Trails connecting hub to student avatars) */}
+                <g>
                     {[
                         "M 250,402 Q 250,472  40,525",
                         "M 250,402 Q 250,474 100,525",
@@ -193,25 +196,49 @@ export function Diagram() {
                         "M 250,402 Q 250,476 332,525",
                         "M 250,402 Q 250,474 400,525",
                         "M 250,402 Q 250,472 460,525",
-                    ].map((d, i) => (
-                        <path
-                            key={i}
-                            ref={(el) => { if (el) fanLinesRef.current[i] = el; }}
-                            className="fan-line"
-                            fill="none"
-                            stroke={`url(#fanG${uid})`}
-                            strokeWidth="8"
-                            strokeLinecap="round"
-                            d={d}
-                            style={{
-                                animationDelay: `${randomDelays[i]}s, ${1.8 + (randomDelays[i] || 0)}s`,
-                            }}
-                        />
-                    ))}
+                    ].map((d, i) => {
+                        const stagger = lineOrder[i] * 0.22;
+                        return (
+                            <g key={i}>
+                                {/* Subtle base track */}
+                                <path
+                                    fill="none"
+                                    stroke="rgba(58, 170, 106, 0.14)"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                    d={d}
+                                />
+                                {/* Smooth fill-in line */}
+                                <path
+                                    ref={(el) => { if (el) fanLinesRef.current[i] = el; }}
+                                    className="fan-line"
+                                    pathLength={100}
+                                    fill="none"
+                                    stroke={`url(#fanG${uid})`}
+                                    strokeWidth="3.5"
+                                    strokeLinecap="round"
+                                    d={d}
+                                    style={{ animationDelay: `${stagger}s` }}
+                                />
+                                {/* Continuous smooth traveling pulse */}
+                                <path
+                                    ref={(el) => { if (el) fanPulsesRef.current[i] = el; }}
+                                    className="fan-pulse"
+                                    pathLength={100}
+                                    fill="none"
+                                    stroke="#3aaa6a"
+                                    strokeWidth="3.5"
+                                    strokeLinecap="round"
+                                    d={d}
+                                    style={{ animationDelay: `${0.7 + stagger}s` }}
+                                />
+                            </g>
+                        );
+                    })}
                 </g>
 
                 {/* Main Shapes */}
-                <g className="group cursor-pointer" filter={`url(#shHex${uid})`}>
+                <g className="group cursor-pointer">
                     <AnimatedConnectLine x1={250} y1={210} x2={250} y2={90} delay={0} />
                     <path className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[250px_90px]" fill={`url(#gHex${uid})`} d="M 239.6,24 Q 250,18 260.4,24 L 302,48 Q 312.4,54 312.4,66 L 312.4,114 Q 312.4,126 302,132 L 260.4,156 Q 250,162 239.6,156 L 198,132 Q 187.6,126 187.6,114 L 187.6,66 Q 187.6,54 198,48 Z" />
                     <path className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[250px_90px] pointer-events-none" fill={`url(#patLines${uid})`} d="M 239.6,24 Q 250,18 260.4,24 L 302,48 Q 312.4,54 312.4,66 L 312.4,114 Q 312.4,126 302,132 L 260.4,156 Q 250,162 239.6,156 L 198,132 Q 187.6,126 187.6,114 L 187.6,66 Q 187.6,54 198,48 Z" />
@@ -226,7 +253,7 @@ export function Diagram() {
                     <AnimatedShapePop x={250} y={90} delay={0} />
                 </g>
 
-                <g className="group cursor-pointer" filter={`url(#shBlob${uid})`}>
+                <g className="group cursor-pointer">
                     <AnimatedConnectLine x1={250} y1={210} x2={110} y2={210} delay={1.2} />
                     <path className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[110px_210px]" fill={`url(#gBlob${uid})`} d="M 110,151 C 123,151 122,162 134,169 C 146,176 155,170 161,181 C 168,192 159,197 159,210 C 159,223 168,228 161,239 C 155,250 146,244 134,251 C 122,258 123,269 110,269 C 97,269 98,258 86,251 C 74,244 65,250 59,239 C 52,228 61,223 61,210 C 61,197 52,192 59,181 C 65,170 74,176 86,169 C 98,162 97,151 110,151 Z" />
                     <path className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[110px_210px] pointer-events-none" fill={`url(#patHive${uid})`} d="M 110,151 C 123,151 122,162 134,169 C 146,176 155,170 161,181 C 168,192 159,197 159,210 C 159,223 168,228 161,239 C 155,250 146,244 134,251 C 122,258 123,269 110,269 C 97,269 98,258 86,251 C 74,244 65,250 59,239 C 52,228 61,223 61,210 C 61,197 52,192 59,181 C 65,170 74,176 86,169 C 98,162 97,151 110,151 Z" />
@@ -241,7 +268,7 @@ export function Diagram() {
                     <AnimatedShapePop x={110} y={210} delay={1.2} />
                 </g>
 
-                <g className="group cursor-pointer" filter={`url(#shCirc${uid})`}>
+                <g className="group cursor-pointer">
                     <AnimatedConnectLine x1={250} y1={210} x2={390} y2={210} delay={2.4} />
                     <circle className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[390px_210px]" fill={`url(#gCirc${uid})`} cx="390" cy="210" r="64" />
                     <circle className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[390px_210px] pointer-events-none" fill={`url(#patDots${uid})`} cx="390" cy="210" r="64" />
@@ -256,7 +283,7 @@ export function Diagram() {
                     <AnimatedShapePop x={390} y={210} delay={2.4} />
                 </g>
 
-                <g className="group cursor-pointer" filter={`url(#shDiam${uid})`}>
+                <g className="group cursor-pointer">
                     <AnimatedConnectLine x1={250} y1={210} x2={250} y2={326} delay={3.6} />
                     <path className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[250px_326px]" fill={`url(#gDiam${uid})`} d="M 234.4,266 Q 250,250 265.6,266 L 310.4,310.4 Q 326,326 310.4,341.6 L 265.6,386 Q 250,402 234.4,386 L 189.6,341.6 Q 174,326 189.6,310.4 Z" />
                     <path className="transition-transform duration-[350ms] group-hover:scale-[1.08] origin-[250px_326px] pointer-events-none" fill={`url(#patGrid${uid})`} d="M 234.4,266 Q 250,250 265.6,266 L 310.4,310.4 Q 326,326 310.4,341.6 L 265.6,386 Q 250,402 234.4,386 L 189.6,341.6 Q 174,326 189.6,310.4 Z" />
@@ -285,7 +312,7 @@ export function Diagram() {
                     { x: 308, y: 502, src: "/students/student-4.webp" },
                     { x: 435, y: 500, src: "/students/student-5.webp" },
                 ].map((av, i) => (
-                    <g key={i} transform={`translate(${av.x},${av.y})`} className="drop-shadow-[0_3px_8px_rgba(0,0,0,0.18)]">
+                    <g key={i} transform={`translate(${av.x},${av.y})`}>
                         <image
                             href={av.src}
                             x="0" y="0" width="50" height="50"
