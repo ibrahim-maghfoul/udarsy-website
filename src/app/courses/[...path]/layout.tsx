@@ -94,13 +94,13 @@ export async function generateMetadata({
       title,
       description,
       openGraph: { title: title.replace(" — ", " | "), description, type: "website", url: canonical },
-      alternates: { canonical, languages: hreflang(canonical) },
+      alternates: { canonical },
     };
   } catch {
     return {
       title: "Cours — Udarsy",
       description: "اكتشف الدروس والتمارين والامتحانات على منصة درسي التعليمية المغربية.",
-      alternates: { canonical: requestedPath, languages: hreflang(requestedPath) },
+      alternates: { canonical: requestedPath },
     };
   }
 }

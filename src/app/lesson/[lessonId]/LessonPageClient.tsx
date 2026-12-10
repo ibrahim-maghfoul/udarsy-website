@@ -65,7 +65,7 @@ function getEmbedUrl(url: string): string {
     }
 }
 
-export default function LessonPageClient({ lessonId: lessonIdProp }: { lessonId?: string } = {}) {
+export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson }: { lessonId?: string; initialLesson?: any } = {}) {
     const t = useTranslations("Lesson");
     const tc = useTranslations("Common");
     const { showSnackbar } = useSnackbar();
@@ -83,9 +83,9 @@ export default function LessonPageClient({ lessonId: lessonIdProp }: { lessonId?
     const requestedDocType = searchParams?.get('type') || '';
     const router = useRouter();
     const { user, refreshUser, forceRefreshUser, getResourceURL } = useAuth();
-    const [lesson, setLesson] = useState<any>(null);
-    const [lessonId, setLessonId] = useState('');
-    const [loading, setLoading] = useState(true);
+    const [lesson, setLesson] = useState<any>(initialLesson ?? null);
+    const [lessonId, setLessonId] = useState<string>(initialLesson?._id ?? initialLesson?.id ?? '');
+    const [loading, setLoading] = useState(!initialLesson);
 
     const [localCompletedResources, setLocalCompletedResources] = useState<string[]>([]);
     const [isFavorite, setIsFavorite] = useState(false);
@@ -181,7 +181,7 @@ export default function LessonPageClient({ lessonId: lessonIdProp }: { lessonId?
         (async () => {
             // Prefer fetch by canonical _id; fall back to slug only for legacy URLs.
             // (Slugs are not unique — see find-slug-collisions.ts.)
-            let res = await getLessonById(lessonParam);
+            let res = initialLesson ?? (await getLessonById(lessonParam));
             if (!res) res = await getLessonBySlug(lessonParam);
             if (cancelled) return;
             setLesson(res);

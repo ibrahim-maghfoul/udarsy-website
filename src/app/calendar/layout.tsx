@@ -6,10 +6,7 @@ import "../../styles/pickers.css";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
 // --- 2026-2027 academic year dates ------------------------------------------
-// Cross-checked against public Moroccan education portals (wizaide.com,
-// orientation-chabab.com). Dates remain "sous reserve de l'arrete officiel"
-// — the Ministry typically publishes the final decree in late August.
-// Refresh annually when MEN releases the new bulletin.
+// Official Moroccan Ministry of National Education (MEN) 2026-2027 calendar.
 const SCHOOL_YEAR = {
   label: "2026-2027",
   start: "2026-09-07",
@@ -23,19 +20,26 @@ const SCHOOL_YEAR = {
   regionalBacEnd: "2027-06-04",
 };
 
-// Morocco operates on a 5-vacation schedule (not 4 like the French system).
+// Morocco operates on a 5-vacation schedule (4 intermédiaires/mi-année + été).
 const HOLIDAYS = [
-  { id: "mid-semester-1", start: "2026-11-08", end: "2026-11-15", fr: "Vacances de mi-semestre 1", ar: "عطلة منتصف الأسدس الأول", en: "Mid-semester 1 break" },
-  { id: "end-semester-1", start: "2026-12-19", end: "2027-01-04", fr: "Vacances de fin de semestre 1", ar: "عطلة نهاية الأسدس الأول", en: "End of semester 1 break" },
-  { id: "mid-semester-2", start: "2027-02-21", end: "2027-02-28", fr: "Vacances de mi-semestre 2", ar: "عطلة منتصف الأسدس الثاني", en: "Mid-semester 2 break" },
-  { id: "spring", start: "2027-04-18", end: "2027-05-02", fr: "Vacances de printemps", ar: "عطلة الربيع", en: "Spring break" },
+  { id: "inter-1", start: "2026-10-18", end: "2026-10-25", fr: "1ère période intermédiaire (Vacances d'automne)", ar: "العطلة البينية الأولى", en: "First mid-term break (Autumn)" },
+  { id: "inter-2", start: "2026-12-06", end: "2026-12-13", fr: "2ème période intermédiaire", ar: "العطلة البينية الثانية", en: "Second mid-term break" },
+  { id: "mid-year", start: "2027-01-24", end: "2027-01-31", fr: "Vacances de mi-année scolaire", ar: "عطلة منتصف السنة الدراسية", en: "Mid-year school holidays" },
+  { id: "inter-3", start: "2027-03-21", end: "2027-03-28", fr: "3ème période intermédiaire (Printemps)", ar: "العطلة البينية الثالثة", en: "Third mid-term break (Spring)" },
+  { id: "inter-4", start: "2027-05-09", end: "2027-05-16", fr: "4ème période intermédiaire", ar: "العطلة البينية الرابعة", en: "Fourth mid-term break" },
   { id: "summer", start: "2027-07-01", end: "2027-09-05", fr: "Grandes vacances d'été", ar: "العطلة الصيفية", en: "Summer holidays" },
 ];
 
 const KEY_DATES = [
   { id: "teachers-start", date: SCHOOL_YEAR.teacherStart, fr: "Rentrée des enseignants", ar: "الدخول الإداري للمدرسين", en: "Teachers' return" },
   { id: "students-start", date: SCHOOL_YEAR.start, fr: "Rentrée scolaire des élèves", ar: "الدخول المدرسي للتلاميذ", en: "Students' first day" },
+  { id: "unity-day", date: "2026-10-31", fr: "Fête de l'Unité", ar: "عيد الوحدة", en: "Unity Day" },
+  { id: "green-march", date: "2026-11-06", fr: "Anniversaire de la Marche Verte", ar: "ذكرى المسيرة الخضراء", en: "Green March Anniversary" },
   { id: "independence-day", date: "2026-11-18", fr: "Fête de l'Indépendance", ar: "عيد الاستقلال", en: "Independence Day" },
+  { id: "new-year", date: "2027-01-01", fr: "Nouvel An grégorien", ar: "رأس السنة الميلادية", en: "New Year's Day" },
+  { id: "manifesto-day", date: "2027-01-11", fr: "Manifeste de l'Indépendance", ar: "تقديم وثيقة الاستقلال", en: "Independence Manifesto Day" },
+  { id: "amazigh-new-year", date: "2027-01-14", fr: "Nouvel An amazigh (Idh Yennayer)", ar: "رأس السنة الأمازيغية", en: "Amazigh New Year (Yennayer)" },
+  { id: "labour-day", date: "2027-05-01", fr: "Fête du Travail", ar: "عيد الشغل", en: "Labour Day" },
   { id: "regional-bac", date: SCHOOL_YEAR.regionalBacStart, fr: "Examens régionaux (1ère Bac)", ar: "الامتحانات الجهوية (الأولى باكالوريا)", en: "Regional exams (1st Bac)" },
   { id: "brevet", date: SCHOOL_YEAR.brevetStart, fr: "Examen normalisé du Brevet (3ème APIC)", ar: "الامتحان الموحد للبروفي (3 إعدادي)", en: "Brevet exam (3rd APIC)" },
   { id: "bac-national", date: SCHOOL_YEAR.bacExamStart, fr: "Examens nationaux du Baccalauréat", ar: "الامتحانات الوطنية للباكالوريا", en: "National BAC exams" },
@@ -68,7 +72,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     alternates: {
       canonical: url,
-      languages: { fr: url, ar: url, en: url, "x-default": url },
     },
     openGraph: {
       title,
@@ -94,21 +97,21 @@ export async function generateMetadata(): Promise<Metadata> {
 function getFaq(locale: string) {
   if (locale === "ar") return [
     { q: "متى الدخول المدرسي بالمغرب 2026؟", a: `الدخول الإداري للمدرسين: 1 شتنبر 2026. الدخول المدرسي للتلاميذ: 7 شتنبر 2026. التواريخ نهائية بعد نشر مذكرة وزارة التربية الوطنية.` },
-    { q: "كم عدد العطل المدرسية في السنة بالمغرب؟", a: "5 عطل رئيسية: عطلة منتصف الأسدس الأول (نونبر)، عطلة نهاية الأسدس الأول (دجنبر-يناير)، عطلة منتصف الأسدس الثاني (فبراير)، عطلة الربيع (أبريل-ماي)، والعطلة الصيفية (يوليوز-شتنبر)، بالإضافة إلى الأعياد الوطنية والدينية." },
+    { q: "كم عدد العطل المدرسية في السنة بالمغرب 2026-2027؟", a: "5 فترات عطل رئيسية: العطلة البينية الأولى (18-25 أكتوبر 2026)، العطلة البينية الثانية (6-13 دجنبر 2026)، عطلة منتصف السنة الدراسية (24-31 يناير 2027)، العطلة البينية الثالثة (21-28 مارس 2027)، والعطلة البينية الرابعة (9-16 ماي 2027)، بالإضافة إلى العطلة الصيفية والأعياد الوطنية والدينية." },
     { q: "متى تبدأ امتحانات الباكالوريا 2027؟", a: `الامتحانات الوطنية للباكالوريا: 14-19 يونيو 2027. الامتحانات الجهوية للأولى باكالوريا: 31 ماي - 4 يونيو 2027. التواريخ مرتبطة بإصدار المذكرة الوزارية الرسمية.` },
     { q: "متى يجرى امتحان البروفي 2027؟", a: `الامتحان الموحد للبروفي (3 إعدادي): 7-9 يونيو 2027.` },
     { q: "هل تختلف تواريخ العطل بين الجهات؟", a: "لا، التقويم المدرسي موحد على المستوى الوطني للمدارس العمومية. المدارس الخاصة قد تعدّل بعض التواريخ مع احترام الإطار العام." },
   ];
   if (locale === "en") return [
     { q: "When does the Moroccan school year 2026 start?", a: "Teachers return: September 1, 2026. Students' first day: September 7, 2026. Final dates after the Ministry of National Education publishes its official memo." },
-    { q: "How many school holidays per year in Morocco?", a: "Five main breaks: mid-semester 1 (November), end of semester 1 (December–January), mid-semester 2 (February), spring (April–May), and summer (July–September), plus national and religious holidays." },
+    { q: "How many school holidays per year in Morocco 2026-2027?", a: "Five main school breaks: 1st mid-term (Oct 18–25, 2026), 2nd mid-term (Dec 6–13, 2026), mid-year break (Jan 24–31, 2027), 3rd mid-term (Mar 21–28, 2027), and 4th mid-term (May 9–16, 2027), plus summer, national, and religious holidays." },
     { q: "When do the BAC 2027 exams start?", a: "National BAC exams: June 14-19, 2027. Regional 1st-BAC exams: May 31 - June 4, 2027. Final dates depend on the official ministerial memo." },
     { q: "When is the Brevet 2027?", a: "The standardized Brevet exam (3rd APIC): June 7-9, 2027." },
     { q: "Do holiday dates vary by region?", a: "No, the school calendar is unified nationally for public schools. Private schools may adjust within the general framework." },
   ];
   return [
     { q: "Quand est la rentrée scolaire au Maroc 2026 ?", a: "Rentrée des enseignants : 1er septembre 2026. Rentrée des élèves : 7 septembre 2026. Dates définitives après publication de la note ministérielle officielle." },
-    { q: "Combien de vacances scolaires par an au Maroc ?", a: "Cinq vacances principales : mi-semestre 1 (novembre), fin de semestre 1 (décembre–janvier), mi-semestre 2 (février), printemps (avril–mai), et grandes vacances d'été (juillet–septembre), plus les fêtes nationales et religieuses." },
+    { q: "Quelles sont les dates des vacances scolaires au Maroc 2026-2027 ?", a: "Les 5 périodes de vacances 2026-2027 : 1ère période intermédiaire (18–25 oct 2026), 2ème période intermédiaire (6–13 déc 2026), vacances de mi-année (24–31 janv 2027), 3ème période intermédiaire (21–28 mars 2027), et 4ème période intermédiaire (9–16 mai 2027), plus les fêtes nationales et religieuses." },
     { q: "Quand commencent les examens du Bac 2027 ?", a: "Examens nationaux (session normale) : 14-19 juin 2027. Examens régionaux 1ère Bac : 31 mai - 4 juin 2027. Dates définitives selon la note ministérielle officielle." },
     { q: "Quand a lieu le Brevet 2027 ?", a: "Examen normalisé du Brevet (3ème APIC) : 7-9 juin 2027." },
     { q: "Les dates de vacances varient-elles selon les régions ?", a: "Non, le calendrier scolaire est unifié au niveau national pour les écoles publiques. Les écoles privées peuvent ajuster dans le cadre général." },

@@ -1196,9 +1196,91 @@ export const posts: BlogPost[] = [
       },
       {
         type: 'cta',
-        text: "Consultez le calendrier scolaire interactif et ajoutez vos propres rappels sur Udarsy.",
+        text: "Vous cherchez l'année en cours ? Consultez le calendrier scolaire Maroc 2026-2027 mis à jour avec toutes les dates des vacances.",
+        href: '/blog/calendrier-scolaire-maroc-2026-2027',
+        label: "Voir le calendrier 2026-2027",
+      },
+    ],
+  },
+  // ─────────────────────────────────────────────────────────────────
+  // 11. Calendrier scolaire 2026-2027
+  // ─────────────────────────────────────────────────────────────────
+  {
+    id: 'school-calendar-2026-2027',
+    slug: 'calendrier-scolaire-maroc-2026-2027',
+    title: "Calendrier scolaire Maroc 2026-2027 : Vacances scolaires, Jours fériés et Examens",
+    description:
+      "Toutes les dates officielles du calendrier scolaire Maroc 2026-2027 : rentrée, 5 périodes de vacances scolaires, jours fériés nationaux, Brevet et Baccalauréat 2027.",
+    excerpt:
+      "Retrouvez le calendrier officiel des vacances scolaires 2026-2027 au Maroc, les jours fériés et les dates des examens du Bac et du Brevet.",
+    category: 'Calendrier',
+    tags: ['calendrier scolaire 2026-2027', 'vacances scolaires maroc 2026-2027', 'bac 2027', 'rentrée scolaire maroc 2026'],
+    date: '2026-09-01',
+    readTime: '6 min',
+    coverImage:
+      'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-e1eb5505-115e-4e43-8a8a-660e39e9045b.webp',
+    keywords: [
+      'calendrier scolaire maroc 2026-2027',
+      'calendrier vacances scolaires 2026 2027 maroc',
+      'vacances scolaires 2026 2027 maroc',
+      'rentrée scolaire maroc 2026',
+      'bac maroc 2027',
+    ],
+    blocks: [
+      {
+        type: 'p',
+        text: "Le Ministère de l'Éducation Nationale du Maroc fixe chaque année un calendrier unifié pour le primaire, le collège et le lycée. Voici toutes les dates officielles de l'année scolaire 2026-2027 : rentrée, périodes de vacances intermédiaires, jours fériés et examens.",
+      },
+      {
+        type: 'h2',
+        text: 'Dates des vacances scolaires au Maroc 2026-2027',
+      },
+      {
+        type: 'ul',
+        items: [
+          '1ère période intermédiaire (Vacances d’automne) : du dimanche 18 octobre au dimanche 25 octobre 2026',
+          '2ème période intermédiaire : du dimanche 6 décembre au dimanche 13 décembre 2026',
+          'Vacances de mi-année scolaire : du dimanche 24 janvier au dimanche 31 janvier 2027',
+          '3ème période intermédiaire (Printemps) : du dimanche 21 mars au dimanche 28 mars 2027',
+          '4ème période intermédiaire : du dimanche 9 mai au dimanche 16 mai 2027',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Jours fériés nationaux et religieux 2026-2027',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Fête de l’Unité : samedi 31 octobre 2026',
+          'Anniversaire de la Marche Verte : vendredi 6 novembre 2026',
+          'Fête de l’Indépendance : mercredi 18 novembre 2026',
+          'Nouvel An grégorien : vendredi 1er janvier 2027',
+          'Manifeste de l’Indépendance : lundi 11 janvier 2027',
+          'Nouvel An amazigh (Yennayer) : jeudi 14 janvier 2027',
+          'Fête du Travail : samedi 1er mai 2027',
+          'Fêtes religieuses (Aïd Al-Fitr, Aïd Al-Adha, 1er Moharram) : selon l’observation du croissant lunaire',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Examens régionaux, Brevet et Baccalauréat 2027',
+      },
+      {
+        type: 'p',
+        parts: [
+          { text: "Préparez vos épreuves dès maintenant grâce aux " },
+          { text: "cours gratuits, exercices corrigés et annales sur Udarsy", href: '/courses' },
+          { text: ", et estimez votre moyenne avec le " },
+          { text: "calculateur de notes BAC Maroc", href: '/grades-calculator' },
+          { text: "." },
+        ],
+      },
+      {
+        type: 'cta',
+        text: "Consultez le calendrier scolaire interactif 2026-2027 et planifiez vos révisions sur Udarsy.",
         href: '/calendar',
-        label: "Ouvrir le calendrier",
+        label: "Ouvrir le calendrier 2026-2027",
       },
     ],
   },

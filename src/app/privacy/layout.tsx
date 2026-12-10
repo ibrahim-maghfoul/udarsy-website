@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       url: "/privacy",
     },
-    robots: { index: true, follow: false },
+    robots: { index: false, follow: true },
     alternates: { canonical: "/privacy" },
   };
 }

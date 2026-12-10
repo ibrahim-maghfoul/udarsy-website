@@ -27,63 +27,90 @@ const cairo = Cairo({
   adjustFontFallback: true,
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com"),
-  title: {
-    default: "Udarsy — منصة التعلم المغربية",
-    template: "%s | Udarsy",
-  },
-  description:
-    "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب.",
-  keywords: [
-    "udarsy", "يودرسي", "درسي", "تعلم", "المغرب", "باكالوريا", "بريفي",
-    "bac maroc", "cours maroc", "éducation maroc", "brevet maroc",
-    "lycée maroc", "darija school", "تعليم مغربي", "دروس مغربية",
-  ],
-  authors: [{ name: "Udarsy" }],
-  creator: "Udarsy",
-  openGraph: {
-    type: "website",
-    locale: "ar_MA",
-    alternateLocale: ["fr_MA", "en_US"],
-    url: "/",
-    siteName: "Udarsy",
-    title: "Udarsy — منصة التعلم المغربية",
-    description:
-      "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Udarsy — منصة التعلم المغربية",
-      },
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+
+  const metaByLocale: Record<string, { title: string; description: string; ogLocale: string; alt: string }> = {
+    fr: {
+      title: "Udarsy — Cours, Exercices et Examens BAC Maroc (Primaire, Collège, Lycée)",
+      description:
+        "Plateforme éducative marocaine gratuite : cours complets, exercices corrigés, examens nationaux et régionaux du Primaire au Baccalauréat (BIOF et Arabe).",
+      ogLocale: "fr_MA",
+      alt: "Udarsy — Plateforme éducative marocaine",
+    },
+    ar: {
+      title: "Udarsy (يودرسي) — دروس مجانية، تمارين وامتحانات الباكالوريا في المغرب",
+      description:
+        "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب.",
+      ogLocale: "ar_MA",
+      alt: "Udarsy — منصة التعلم المغربية",
+    },
+    en: {
+      title: "Udarsy — Free Moroccan Curriculum Courses, Exercises & BAC Exams",
+      description:
+        "Free Moroccan educational platform with lessons, interactive exercises, and national BAC & Brevet exams from Primary to High School.",
+      ogLocale: "en_US",
+      alt: "Udarsy — Moroccan Learning Platform",
+    },
+  };
+
+  const m = metaByLocale[locale] || metaByLocale.fr;
+  const ogAlternates = ["fr_MA", "ar_MA", "en_US"].filter((l) => l !== m.ogLocale);
+
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com"),
+    title: {
+      default: m.title,
+      template: "%s | Udarsy",
+    },
+    description: m.description,
+    keywords: [
+      "udarsy", "يودرسي", "درسي", "bac maroc", "cours maroc", "exercices corrigés maroc",
+      "examens nationaux bac", "brevet maroc", "lycée maroc", "collège maroc",
+      "biof maroc", "soutien scolaire maroc", "تعليم مغربي", "دروس مغربية", "باكالوريا المغرب",
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Udarsy — منصة التعلم المغربية",
-    description:
-      "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب.",
-    images: ["/og-image.png"],
-    creator: "@udarsyschool",
-  },
-  alternates: {
-    canonical: "/",
-    languages: { fr: "/", ar: "/", en: "/", "x-default": "/" },
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+    authors: [{ name: "Udarsy" }],
+    creator: "Udarsy",
+    openGraph: {
+      type: "website",
+      locale: m.ogLocale,
+      alternateLocale: ogAlternates,
+      url: "/",
+      siteName: "Udarsy",
+      title: m.title,
+      description: m.description,
+      images: [
+        {
+          url: "/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: m.alt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: m.title,
+      description: m.description,
+      images: ["/og-image.png"],
+      creator: "@udarsyschool",
+    },
+    alternates: {
+      canonical: "/",
+    },
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
     },
-  },
-};
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -175,8 +202,16 @@ export default async function RootLayout({
                   "@type": "WebPage",
                   "@id": "https://www.udarsy.com/#webpage",
                   "url": "https://www.udarsy.com",
-                  "name": "Udarsy — منصة التعلم المغربية",
-                  "description": "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب.",
+                  "name": locale === "ar"
+                    ? "Udarsy — منصة التعلم المغربية"
+                    : locale === "en"
+                    ? "Udarsy — Free Moroccan Curriculum Courses, Exercises & BAC Exams"
+                    : "Udarsy — Cours, Exercices et Examens BAC Maroc",
+                  "description": locale === "ar"
+                    ? "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب."
+                    : locale === "en"
+                    ? "Free Moroccan educational platform with lessons, interactive exercises, and national BAC & Brevet exams from Primary to High School."
+                    : "Plateforme éducative marocaine gratuite : cours complets, exercices corrigés, examens nationaux et régionaux du Primaire au Baccalauréat.",
                   "isPartOf": { "@id": "https://www.udarsy.com/#website" },
                   "about": { "@id": "https://www.udarsy.com/#organization" },
                   "inLanguage": ["ar", "fr", "en"],

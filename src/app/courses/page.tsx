@@ -37,7 +37,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     alternates: {
       canonical: url,
-      languages: { fr: url, ar: url, en: url, "x-default": url },
     },
     openGraph: {
       title,

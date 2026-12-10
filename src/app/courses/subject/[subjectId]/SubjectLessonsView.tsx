@@ -15,16 +15,16 @@ import "./lesson-cards.css";
 // Inner view component. The default export below wraps it in a Next-PageProps-
 // compatible signature; the catch-all /courses/[...path] route imports this
 // view directly to pass `subjectId` + `chain` explicitly.
-export function SubjectLessonsView({ subjectId: subjectIdProp, chain }: { subjectId?: string; chain?: CurriculumChain } = {}) {
+export function SubjectLessonsView({ subjectId: subjectIdProp, chain, initialTitle, initialLessons }: { subjectId?: string; chain?: CurriculumChain; initialTitle?: string; initialLessons?: any[] } = {}) {
     const params = useParams();
     // Either passed in by the hierarchical /courses/[...] catch-all (canonical _id),
     // or read from the [subjectId] URL segment (also _id; slug fallback for legacy).
     const subjectParam = (subjectIdProp ?? (params.subjectId as string)) || '';
     const { user } = useAuth();
     const router = useRouter();
-    const [subjectTitle, setSubjectTitle] = useState('');
-    const [lessons, setLessons] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [subjectTitle, setSubjectTitle] = useState(initialTitle ?? chain?.subject?.title ?? '');
+    const [lessons, setLessons] = useState<any[]>(initialLessons ?? []);
+    const [loading, setLoading] = useState(!initialLessons);
     const [error, setError] = useState(false);
     const [search, setSearch] = useState('');
     const t = useTranslations("Lesson");
@@ -33,6 +33,7 @@ export function SubjectLessonsView({ subjectId: subjectIdProp, chain }: { subjec
 
     useEffect(() => {
         if (!subjectParam) return;
+        if (initialLessons && initialLessons.length > 0) return;
         setError(false);
         setLoading(true);
         (async () => {
@@ -44,7 +45,7 @@ export function SubjectLessonsView({ subjectId: subjectIdProp, chain }: { subjec
             setLessons(lessonsRes);
             setLoading(false);
         })().catch(() => { setError(true); setLoading(false); });
-    }, [subjectParam]);
+    }, [subjectParam, initialLessons]);
 
     const filteredLessons = search.trim()
         ? lessons.filter(l => l.title?.toLowerCase().includes(search.trim().toLowerCase()))

@@ -41,14 +41,14 @@ export async function generateMetadata({
         title: `${title} | Udarsy`,
         description: `دروس وتمارين لـ "${title}" على منصة درسي.`,
       },
-      alternates: { canonical: `/lesson/${canonicalId}`, languages: hreflang(`/lesson/${canonicalId}`) },
+      alternates: { canonical: `/lesson/${canonicalId}` },
     };
   } catch {
     const selfPath = `/lesson/${encodeURIComponent(param)}`;
     return {
       title: "الدرس — Udarsy",
       description: "اكتشف دروس وتمارين منصة درسي التعليمية المغربية.",
-      alternates: { canonical: selfPath, languages: hreflang(selfPath) },
+      alternates: { canonical: selfPath },
     };
   }
 }
