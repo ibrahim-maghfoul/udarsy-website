@@ -8,7 +8,7 @@
     "dev:fresh": "node scripts/clean.mjs && node scripts/kill-port.mjs 3000 && node scripts/dev.mjs",
     "kill": "node scripts/kill-port.mjs 3000",
     "clean": "node scripts/clean.mjs",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start -p 3000",
     "lint": "eslint"
   },
