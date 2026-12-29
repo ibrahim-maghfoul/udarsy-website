@@ -501,7 +501,7 @@ export function PlatformFeatures() {
 
         {/* Header */}
         <div className="text-center opacity-0 animate-[fadeSlideUp_0.6s_ease-out_0.1s_forwards]">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[13px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.15)] mb-4">
+          <div className="pill-breathe inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[13px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.15)] mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
             {t("kicker")}
           </div>
@@ -567,34 +567,34 @@ export function PlatformFeatures() {
                 style={{ height: 88, perspective: "600px" }}
                 onClick={() => setFlipped(p => ({ ...p, ai: !p.ai }))}
               >
-                {/* Front face — indigo */}
+                {/* Front face — deep emerald green */}
                 <div style={{
                   position: "absolute", inset: 0, display: "flex", flexDirection: "column",
                   alignItems: "center", justifyContent: "center", gap: 6, padding: 10,
-                  borderRadius: 16, background: "linear-gradient(135deg,#312e81,#4f46e5)",
-                  boxShadow: "0 6px 22px rgba(79,70,229,0.35)",
+                  borderRadius: 16, background: "linear-gradient(135deg,#0f3d28,#1b6b46)",
+                  boxShadow: "0 6px 22px rgba(27,107,70,0.35)",
                   transition: CT,
                   transform: isFlippedAI ? "rotate3d(1,1,0,90deg)" : "rotate3d(1,1,0,0deg)",
                   opacity: isFlippedAI ? 0 : 1,
                 }}>
                   <div style={{ position: "absolute", inset: 0, opacity: 0.08, borderRadius: 16, ...getTexture("t-rings", "white") }} />
                   <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <Sparkles size={18} color="#fff" strokeWidth={1.8} />
+                    <Zap size={18} color="#fff" strokeWidth={1.8} />
                     <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t("ai_card_title")}</span>
                   </div>
                 </div>
-                {/* Back face — deeper purple */}
+                {/* Back face — vibrant Udarsy green */}
                 <div style={{
                   position: "absolute", inset: 0, display: "flex", flexDirection: "column",
                   alignItems: "center", justifyContent: "center", gap: 4, padding: 10,
-                  borderRadius: 16, background: "linear-gradient(135deg,#4f46e5,#7c3aed)", overflow: "hidden",
+                  borderRadius: 16, background: "linear-gradient(135deg,#1b6b46,#2e9e5b)", overflow: "hidden",
                   transition: CT,
                   transform: isFlippedAI ? "rotate3d(1,1,0,0deg)" : "rotate3d(1,1,0,-90deg)",
                   opacity: isFlippedAI ? 1 : 0,
                 }}>
                   <div style={{ position: "absolute", inset: 0, opacity: 0.15, ...getTexture("t-rings", "white") }} />
                   <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                    <Sparkles size={16} color="#fff" strokeWidth={1.8} />
+                    <Zap size={16} color="#fff" strokeWidth={1.8} />
                     <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t("ai_card_title")}</span>
                     <span style={{ fontSize: 8, color: "rgba(255,255,255,0.78)", textAlign: "center", lineHeight: 1.3 }}>{t("ai_card_desc")}</span>
                   </div>

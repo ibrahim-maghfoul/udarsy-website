@@ -313,6 +313,16 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
             setActiveResource({ ...resource, type });
         }
 
+        if (type === 'pdf' || type === 'exam' || type === 'exercise' || type === 'resource') {
+            trackEvent({
+                event: 'resource_download',
+                category: 'Content',
+                label: resource.title || type,
+                resource_type: type,
+                lesson_id: lessonId,
+            });
+        }
+
         // Track view in background (fire-and-forget)
         if (user) {
             trackResourceView({
@@ -642,15 +652,21 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                     return (
                         <div
                             key={idx}
-                            className={`flex items-center gap-2 rounded-2xl border transition-all duration-150 ${isRTL ? 'flex-row-reverse' : ''} ${isActive ? 'bg-white border-green shadow-xl shadow-green/5' : 'bg-white/50 border-green/5 hover:bg-white hover:border-green/20'}`}
+                            className={`flex items-center gap-2 rounded-xl border transition-all duration-150 ${isRTL ? 'flex-row-reverse' : ''} ${
+                                isActive
+                                    ? 'bg-white border-green/55 shadow-[0_6px_18px_-8px_rgba(46,158,91,0.28)]'
+                                    : 'bg-white/80 border-black/[0.06] hover:bg-white hover:border-green/30'
+                            }`}
                         >
                             <button
                                 onClick={handleClick}
-                                className={`flex items-center gap-3 p-4 ${isRTL ? 'text-right flex-row-reverse' : 'text-left'} flex-1 min-w-0`}
+                                className={`flex items-center gap-3 px-3.5 py-3 ${isRTL ? 'text-right flex-row-reverse' : 'text-left'} flex-1 min-w-0`}
                             >
-                                <Icon className={isActive ? 'text-green' : 'text-muted-foreground'} size={20} />
-                                <span className="font-semibold text-sm line-clamp-1 flex-1">{res.title}</span>
-                                {user && isCompleted && <CheckCircle2 size={16} className="text-green flex-shrink-0" />}
+                                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive ? 'bg-green/12 text-green' : 'bg-[#f5f5f7] text-[#6e6e73]'}`}>
+                                    <Icon size={15} strokeWidth={2} />
+                                </span>
+                                <span className={`font-medium text-[13.5px] line-clamp-1 flex-1 ${isActive ? 'text-[#1d1d1f] font-semibold' : 'text-[#1d1d1f]/80'}`}>{res.title}</span>
+                                {user && isCompleted && <CheckCircle2 size={15} className="text-green flex-shrink-0" />}
                             </button>
                         </div>
                     );
@@ -705,7 +721,7 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                                 <p className={`font-bold text-dark text-sm mt-2 mb-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('understand_with_ai')}</p>
                                 <div className="flex flex-col gap-2">
                                     <button
-                                        className={`flex items-center gap-3 w-full p-4 border rounded-2xl font-bold text-sm active:scale-[0.98] transition-transform ${aiLocked ? 'bg-amber-50 border-amber-200/60 text-amber-700' : 'bg-[#f0f4ff] border-indigo-200/50 text-dark'}`}
+                                        className={`flex items-center gap-3 w-full p-4 border rounded-2xl font-semibold text-sm active:scale-[0.98] transition-transform ${aiLocked ? 'bg-amber-50 border-amber-200/60 text-amber-700' : 'bg-[#f7faf8] border-green/20 text-[#1d1d1f]'}`}
                                         onClick={() => {
                                             closeMobileMenu();
                                             if (!user) { router.push('/login'); return; }
@@ -713,9 +729,9 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                                             router.push(mobileMenu.aiHref);
                                         }}
                                     >
-                                        {aiLocked ? <Lock size={20} className="text-amber-400 flex-shrink-0" /> : <Sparkles size={20} className="text-indigo-500 flex-shrink-0" />}
+                                        {aiLocked ? <Lock size={18} className="text-amber-500 flex-shrink-0" /> : <BotMessageSquare size={18} className="text-green flex-shrink-0" />}
                                         <span className="flex-1 text-start">{aiLocked ? t('ai_free_limit_title') : t('ai_explain_btn')}</span>
-                                        {aiLocked && <span className="text-[10px] font-black text-amber-500 uppercase tracking-wide bg-amber-100 px-2 py-0.5 rounded-full shrink-0">{t('ai_upgrade_pro')}</span>}
+                                        {aiLocked && <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide bg-amber-100 px-2 py-0.5 rounded-full shrink-0">{t('ai_upgrade_pro')}</span>}
                                     </button>
                                     {user && (
                                         <button
@@ -747,18 +763,18 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
 
 
             {/* Header */}
-            <header className="bg-white border-b border-green/10 md:pt-32 pt-4 pb-4 md:pb-8 px-6 relative z-10">
+            <header className="bg-white border-b border-black/[0.07] md:pt-32 pt-4 pb-4 md:pb-7 px-6 relative z-10">
                 <div className={`max-w-7xl mx-auto flex flex-col ${isRTL ? 'md:flex-row-reverse' : 'md:flex-row'} md:items-center justify-between gap-4`}>
                     <div className="space-y-2">
                         {/* Mobile: back button + title on one line */}
                         <div className={`flex items-center gap-3 md:hidden ${isRTL ? 'flex-row-reverse' : ''}`}>
-                            <button onClick={() => router.back()} className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-green/8 border border-green/15 text-green hover:bg-green/15 transition-colors active:scale-95">
+                            <button onClick={() => router.back()} className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-[#f5f5f7] text-[#1d1d1f] hover:bg-black/[0.07] transition-colors active:scale-95">
                                 {isRTL ? <ChevronRight size={18} /> : <ArrowLeft size={18} />}
                             </button>
-                            <h1 className={`flex-1 text-lg font-bold text-dark leading-tight line-clamp-2 ${isRTL ? 'text-right' : 'text-left'}`}>{lesson.title}</h1>
+                            <h1 className={`flex-1 text-[17px] font-semibold tracking-[-0.015em] text-[#1d1d1f] leading-tight line-clamp-2 ${isRTL ? 'text-right' : 'text-left'}`}>{lesson.title}</h1>
                             <button
                                 onClick={handleToggleFavorite}
-                                className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-full border transition-all active:scale-90 ${isFavorite ? 'bg-red-50 border-red-200 text-red-500' : 'bg-green/7 border-green/15 text-dark/40 hover:text-green hover:border-green/30'}`}
+                                className={`shrink-0 flex items-center justify-center w-9 h-9 rounded-full border transition-all active:scale-90 ${isFavorite ? 'bg-red-50 border-red-200 text-red-500' : 'bg-[#f5f5f7] border-transparent text-[#6e6e73] hover:text-green'}`}
                                 title={isFavorite ? t("fav_remove") : t("fav_add")}
                             >
                                 <Heart size={16} className={isFavorite ? "fill-red-500" : ""} />
@@ -771,8 +787,8 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                                 {t("back_subjects")}
                             </button>
                         </div>
-                        <div className={`hidden md:flex flex-wrap items-center gap-4 mt-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                            <h1 className="text-3xl font-bold text-dark">{lesson.title}</h1>
+                        <div className={`hidden md:flex flex-wrap items-center gap-4 mt-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <h1 className="text-[28px] md:text-[32px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">{lesson.title}</h1>
                         </div>
                     </div>
                 </div>
@@ -781,8 +797,26 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
             <div className={`max-w-7xl mx-auto flex flex-col ${isRTL ? 'lg:flex-row-reverse' : 'lg:flex-row'} bg-white min-h-[calc(100vh-200px)] relative overflow-hidden`}>
 
                 {/* Content viewer — desktop only */}
-                <div className="flex-1 p-6 lg:p-12 transition-all duration-200 hidden lg:block">
-                    <div className="h-[75vh] min-h-[500px] bg-dark rounded-lg overflow-hidden border border-white/5 relative">
+                <div className="flex-1 p-6 lg:p-10 transition-all duration-200 hidden lg:block">
+                    {activeResource && (
+                        <div className={`mb-3 flex items-center justify-between gap-4 px-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#1d1d1f] truncate">
+                                {activeResource.title || lesson.title}
+                            </p>
+                            {activeResource.type !== 'video' && (
+                                <a
+                                    href={getResourceURL(activeResource.url) || '#'}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f5f5f7] text-[#1d1d1f] text-xs font-medium hover:bg-black/[0.07] transition-colors shrink-0"
+                                >
+                                    <ExternalLink size={12} />
+                                    Open
+                                </a>
+                            )}
+                        </div>
+                    )}
+                    <div className="h-[75vh] min-h-[500px] bg-[#f5f5f7] rounded-2xl overflow-hidden border border-black/[0.08] shadow-sm relative">
                         {activeResource?.type === 'video' ? (
                             <iframe
                                 src={getEmbedUrl(getResourceURL(activeResource.url) || '')}
@@ -795,9 +829,9 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                         ) : activeResource ? (
                             <>
                                 {iframeLoading && (
-                                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-dark text-white/40">
-                                        <Loader2 size={32} className="animate-spin text-green/60" />
-                                        <span className="text-sm">{t("loading")}</span>
+                                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#f5f5f7] text-[#6e6e73]">
+                                        <Loader2 size={28} className="animate-spin text-green" />
+                                        <span className="text-sm font-medium">{t("loading")}</span>
                                     </div>
                                 )}
                                 <iframe
@@ -810,9 +844,9 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                                 />
                             </>
                         ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center text-white/50 space-y-4">
-                                <FileText size={48} />
-                                <p>{t("select_resource")}</p>
+                            <div className="w-full h-full flex flex-col items-center justify-center text-[#86868b] space-y-3">
+                                <FileText size={40} strokeWidth={1.5} />
+                                <p className="text-sm font-medium">{t("select_resource")}</p>
                             </div>
                         )}
                     </div>
@@ -858,16 +892,16 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                             { code: 'en', label: 'EN' },
                         ];
                         return (
-                            <div className="mt-6 rounded-2xl border border-green/15 bg-gradient-to-br from-green/5 to-emerald-50/60 overflow-hidden">
+                            <div className="mt-6 rounded-2xl border border-black/[0.08] bg-[#f5f5f7]/60 overflow-hidden">
                                 {/* Header row */}
-                                <div className="p-5 flex items-center justify-between gap-3">
+                                <div className="p-5 bg-white flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-9 h-9 rounded-xl bg-green flex-shrink-0 flex items-center justify-center shadow-md shadow-green/25">
-                                            <Sparkles size={18} className="text-white" />
+                                        <div className="w-9 h-9 rounded-full bg-green/10 text-green flex-shrink-0 flex items-center justify-center">
+                                            <BotMessageSquare size={18} />
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="font-black text-dark text-sm">{t('ai_explain_title')}</p>
-                                            <p className="text-xs text-muted-foreground font-medium truncate">
+                                            <p className="font-semibold text-[#1d1d1f] text-[15px]">{t('ai_explain_title')}</p>
+                                            <p className="text-xs text-[#6e6e73] truncate">
                                                 {aiLoading || aiRegenLoading ? t('ai_explain_generating') :
                                                     isCurrentDoc && aiAnswer ? t('ai_explain_ready') :
                                                     user ? t('ai_explain_idle') : t('ai_sign_in_prompt')}
@@ -881,20 +915,20 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                                             <button
                                                 onClick={handleGetAiExplanation}
                                                 disabled={aiLoading || aiRegenLoading}
-                                                className="flex items-center gap-2 px-4 py-2 bg-green text-white font-bold text-sm rounded-xl hover:bg-green/90 active:scale-95 transition-all shadow-md shadow-green/20 disabled:opacity-60 disabled:cursor-not-allowed"
+                                                className="flex items-center gap-2 px-4 py-2 bg-[#1d1d1f] text-white font-medium text-sm rounded-full hover:bg-[#1d1d1f]/85 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                                             >
                                                 {aiLoading ? (
-                                                    <><Loader2 size={16} className="animate-spin" /> {t('ai_explain_generating')}</>
+                                                    <><Loader2 size={15} className="animate-spin" /> {t('ai_explain_generating')}</>
                                                 ) : isCurrentDoc && aiAnswer ? (
-                                                    <>{aiExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />} {aiExpanded ? t('ai_hide') : t('ai_show')}</>
+                                                    <>{aiExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />} {aiExpanded ? t('ai_hide') : t('ai_show')}</>
                                                 ) : (
-                                                    <><Sparkles size={16} /> {t('ai_explain_btn')}</>
+                                                    <>{t('ai_explain_btn')}</>
                                                 )}
                                             </button>
                                         ) : (
                                             <button
                                                 onClick={() => router.push('/login')}
-                                                className="px-4 py-2 border border-green text-green font-bold text-sm rounded-xl hover:bg-green hover:text-white transition-all"
+                                                className="px-4 py-2 border border-green/60 text-[#1d1d1f] font-semibold text-sm rounded-full hover:border-green hover:text-green transition-colors"
                                             >
                                                 {t('ai_sign_in')}
                                             </button>
@@ -1146,50 +1180,50 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                 </div>
 
                 {/* Desktop sidebar toggle */}
-                <div className="hidden lg:flex items-start pt-12">
+                <div className="hidden lg:flex items-start pt-10">
                     <button
                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className={`z-[110] p-2 bg-green/10 text-green ${isRTL ? 'rounded-r-xl border-y border-r' : 'rounded-l-xl border-y border-l'} border-green/10 hover:bg-green hover:text-white transition-all active:scale-95 shadow-sm`}
+                        className={`z-[110] p-2 bg-[#f5f5f7] text-[#1d1d1f] ${isRTL ? 'rounded-r-xl border-y border-r' : 'rounded-l-xl border-y border-l'} border-black/[0.08] hover:bg-green hover:text-white transition-all active:scale-95`}
                         title={isSidebarOpen ? "Collapse Syllabus" : "Expand Syllabus"}
                     >
                         {isRTL
-                            ? (isSidebarOpen ? <ChevronRight size={20} /> : <ChevronLeft size={20} />)
-                            : (isSidebarOpen ? <ChevronLeft size={20} /> : <ChevronRight size={20} />)
+                            ? (isSidebarOpen ? <ChevronRight size={18} /> : <ChevronLeft size={18} />)
+                            : (isSidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />)
                         }
                     </button>
                 </div>
 
                 {/* Sidebar — CSS transition instead of Framer Motion spring */}
                 <aside
-                    className={`overflow-hidden border-${isRTL ? 'r' : 'l'} border-green/10 bg-green/5 shrink-0 transition-all duration-300 ease-out
+                    className={`overflow-hidden border-${isRTL ? 'r' : 'l'} border-black/[0.07] bg-[#fbfcfb] shrink-0 transition-all duration-300 ease-out
                         ${isSidebarOpen ? 'w-full lg:w-96 opacity-100' : 'w-0 opacity-0 pointer-events-none'}`}
                 >
-                    <div className={`p-6 space-y-8 min-w-[384px] max-w-full overflow-x-hidden ${isRTL ? 'text-right' : 'text-left'}`}>
-                        <div className="space-y-6">
-                            <h3 className="hidden md:flex text-lg font-bold text-dark items-center gap-2">
-                                <ClipboardList size={20} className="text-green" />
+                    <div className={`p-6 space-y-6 min-w-[384px] max-w-full overflow-x-hidden ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className="space-y-5">
+                            <h3 className="hidden md:flex text-[15px] font-semibold tracking-[-0.01em] text-[#1d1d1f] items-center gap-2">
+                                <ClipboardList size={17} className="text-green" />
                                 {t("syllabus")}
                             </h3>
 
                             {/* Progress Summary */}
                             {user && totalResources > 0 && (
-                                <div className={`p-4 rounded-2xl border space-y-3 transition-colors ${isFullyDone ? 'bg-green/10 border-green/30' : 'bg-white border-green/10'}`}>
-                                    <div className="flex items-center justify-between text-sm font-bold">
-                                        <span className={isFullyDone ? 'text-green' : 'text-dark'}>
-                                            {isFullyDone ? '🎉 All done!' : 'Your Progress'}
+                                <div className={`p-4 rounded-2xl border space-y-2.5 transition-colors ${isFullyDone ? 'bg-[#f4fbf7] border-green/30' : 'bg-white border-black/[0.07]'}`}>
+                                    <div className="flex items-center justify-between text-[13px] font-semibold">
+                                        <span className={isFullyDone ? 'text-green' : 'text-[#1d1d1f]'}>
+                                            {isFullyDone ? 'All completed' : 'Progress'}
                                         </span>
-                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isFullyDone ? 'bg-green text-white' : 'bg-green/10 text-green'}`}>
+                                        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${isFullyDone ? 'bg-green text-white' : 'bg-green/10 text-green'}`}>
                                             {progressPct}%
                                         </span>
                                     </div>
-                                    <div className="h-2 w-full bg-green/10 rounded-full overflow-hidden">
+                                    <div className="h-1.5 w-full bg-black/[0.06] rounded-full overflow-hidden">
                                         <div
-                                            className={`h-full rounded-full transition-all duration-500 ${isFullyDone ? 'bg-green shadow-sm shadow-green/40' : 'bg-green/70'}`}
+                                            className="h-full rounded-full transition-all duration-500 bg-green"
                                             style={{ width: `${progressPct}%` }}
                                         />
                                     </div>
-                                    <p className="text-xs text-muted-foreground font-medium">
-                                        {completedCount} of {totalResources} resources completed
+                                    <p className="text-[11px] text-[#6e6e73]">
+                                        {completedCount} / {totalResources}
                                     </p>
                                 </div>
                             )}
@@ -1204,15 +1238,13 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                         </div>
 
                         {nextLesson && (
-                            <div className="relative p-4 md:p-5 rounded-2xl bg-green text-white shadow-lg shadow-green/20 overflow-hidden">
-                                {/* Texture overlay */}
-                                <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")` }}></div>
-                                <div className="relative z-10 flex flex-col gap-2">
-                                    <h4 className="font-bold text-sm">{t("next_lesson")}</h4>
-                                    <p className="text-white/80 text-sm leading-snug line-clamp-2" dir="auto">{nextLesson.title}</p>
+                            <div className="p-4 rounded-2xl bg-white border border-green/25 shadow-[0_6px_20px_-10px_rgba(46,158,91,0.2)]">
+                                <div className="flex flex-col gap-2">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-green">{t("next_lesson")}</p>
+                                    <p className="text-[#1d1d1f] font-semibold text-sm leading-snug line-clamp-2" dir="auto">{nextLesson.title}</p>
                                     <button
                                         onClick={() => router.push(`/lesson/${nextLesson._id ?? nextLesson.id}`)}
-                                        className="w-full py-2 bg-white text-green font-bold rounded-xl hover:scale-[1.02] transition-transform text-sm"
+                                        className="mt-1 w-full py-2 bg-[#1d1d1f] text-white font-medium rounded-full hover:bg-[#1d1d1f]/85 transition-colors text-xs"
                                     >
                                         {t("continue_path")}
                                     </button>

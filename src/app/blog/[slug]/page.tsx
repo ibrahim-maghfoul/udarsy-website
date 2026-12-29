@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Clock, ChevronRight, BookOpen, ArrowLeft, Tag, ExternalLink } from 'lucide-react';
-import { getPostByLocale, getPostsByLocale, getAllSlugs, CATEGORY_COLORS, type Block } from '../_data';
+import { ChevronRight, ArrowLeft } from 'lucide-react';
+import { getPostByLocale, getPostsByLocale, getAllSlugs, type Block } from '../_data';
 import { getTranslations, getLocale } from 'next-intl/server';
+import '../blog.css';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -48,26 +49,26 @@ function BlockRenderer({ block }: { block: Block }) {
   switch (block.type) {
     case 'h2':
       return (
-        <h2 className="text-xl md:text-2xl font-extrabold text-dark mt-10 mb-4 leading-snug">
+        <h2 className="text-[22px] md:text-[26px] font-semibold tracking-[-0.02em] leading-[1.24] text-[#1d1d1f] mt-11 mb-3.5">
           {block.text}
         </h2>
       );
     case 'h3':
       return (
-        <h3 className="text-lg font-bold text-dark mt-6 mb-3 leading-snug">
+        <h3 className="text-[18px] md:text-[20px] font-semibold tracking-[-0.015em] leading-[1.3] text-[#1d1d1f] mt-7 mb-2.5">
           {block.text}
         </h3>
       );
     case 'p':
       if (block.parts && block.parts.length > 0) {
         return (
-          <p className="text-dark/70 leading-relaxed mb-4">
+          <p className="text-[17px] leading-[1.68] text-[#1d1d1f]/85 mb-5">
             {block.parts.map((part, i) =>
               part.href ? (
                 <Link
                   key={i}
                   href={part.href}
-                  className="text-green font-medium hover:underline underline-offset-2"
+                  className="text-green font-medium hover:underline underline-offset-4"
                 >
                   {part.text}
                 </Link>
@@ -79,16 +80,15 @@ function BlockRenderer({ block }: { block: Block }) {
         );
       }
       return (
-        <p className="text-dark/70 leading-relaxed mb-4">
+        <p className="text-[17px] leading-[1.68] text-[#1d1d1f]/85 mb-5">
           {block.text}
         </p>
       );
     case 'ul':
       return (
-        <ul className="space-y-2 mb-6 pl-0 list-none">
+        <ul className="space-y-2.5 mb-6 ps-5 list-disc marker:text-[#86868b]">
           {block.items?.map((item, i) => (
-            <li key={i} className="flex items-start gap-3 text-dark/70 leading-relaxed">
-              <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-green" aria-hidden="true" />
+            <li key={i} className="text-[16px] md:text-[17px] text-[#1d1d1f]/85 leading-[1.62] ps-1">
               {item}
             </li>
           ))}
@@ -96,11 +96,11 @@ function BlockRenderer({ block }: { block: Block }) {
       );
     case 'cta':
       return (
-        <div className="my-8 rounded-2xl bg-green/5 border border-green/15 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <p className="text-dark/70 flex-grow text-sm leading-relaxed">{block.text}</p>
+        <div className="my-9 rounded-2xl bg-[#f5f5f7] p-6 md:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <p className="text-[#1d1d1f]/80 text-[15px] leading-[1.55]">{block.text}</p>
           <Link
             href={block.href ?? '/'}
-            className="flex-shrink-0 px-5 py-2.5 rounded-xl bg-green text-white font-bold text-sm hover:bg-green/90 transition-colors whitespace-nowrap"
+            className="flex-shrink-0 px-5 py-2.5 rounded-full bg-green text-white font-medium text-[14px] hover:bg-green/90 transition-colors whitespace-nowrap"
           >
             {block.label}
           </Link>
@@ -108,15 +108,15 @@ function BlockRenderer({ block }: { block: Block }) {
       );
     case 'links':
       return (
-        <div className="my-5 flex flex-wrap gap-2">
+        <div className="my-6 flex flex-wrap gap-2">
           {block.links?.map((link, i) => (
             <Link
               key={i}
               href={link.href}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-dark/5 text-dark/70 font-medium text-sm hover:bg-green/10 hover:text-green transition-colors border border-dark/8"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#f5f5f7] text-[#1d1d1f] font-medium text-[13px] hover:bg-black/[0.07] transition-colors"
             >
-              <ExternalLink size={12} aria-hidden="true" />
               {link.text}
+              <ChevronRight size={12} aria-hidden="true" className="text-[#6e6e73]" />
             </Link>
           ))}
         </div>
@@ -194,135 +194,102 @@ export default async function BlogPostPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <main className="min-h-screen pt-8 md:pt-24 lg:pt-32 pb-32 px-[clamp(16px,5vw,48px)]" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="max-w-4xl mx-auto">
+      <main className="min-h-screen blog-croisement-bg pt-10 md:pt-28 lg:pt-32 pb-28 px-5 sm:px-8" dir={isRtl ? 'rtl' : 'ltr'}>
+        <div className="max-w-[920px] mx-auto">
 
           {/* ── Breadcrumb ── */}
-          <nav aria-label="breadcrumb" className="flex items-center gap-1.5 text-sm text-dark/40 mb-8 flex-wrap">
-            <Link href="/" className="hover:text-green transition-colors">{t('breadcrumb_home')}</Link>
-            <ChevronRight size={13} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
-            <Link href="/blog" className="hover:text-green transition-colors">Blog</Link>
-            <ChevronRight size={13} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
-            <span className="text-dark/60 truncate max-w-[200px]">{post.title}</span>
+          <nav aria-label="breadcrumb" className="max-w-[700px] mx-auto flex items-center gap-1.5 text-[13px] text-[#6e6e73] mb-8 flex-wrap">
+            <Link href="/" className="hover:text-[#1d1d1f] transition-colors">{t('breadcrumb_home')}</Link>
+            <ChevronRight size={12} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
+            <Link href="/blog" className="hover:text-[#1d1d1f] transition-colors">Blog</Link>
+            <ChevronRight size={12} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
+            <span className="text-[#1d1d1f]/70 truncate max-w-[240px]">{post.title}</span>
           </nav>
 
-          {/* ── Article header ── */}
-          <header className="space-y-5 mb-10">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className={`px-3 py-1 rounded-full text-xs font-bold ${CATEGORY_COLORS[post.category] ?? 'bg-green/10 text-green'}`}>
-                {post.category}
-              </span>
-              {post.tags?.slice(0, 3).map((tag) => (
-                <span key={tag} className="inline-flex items-center gap-1 text-dark/40 text-xs">
-                  <Tag size={10} aria-hidden="true" />
-                  {tag}
-                </span>
-              ))}
-            </div>
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-extrabold text-dark leading-tight">
-              {post.title}
-            </h1>
-            <p className="text-dark/60 text-lg leading-relaxed">{post.excerpt}</p>
-            <div className="flex items-center gap-4 text-sm text-dark/40 pt-1 border-t border-dark/5 flex-wrap">
-              <span className="font-semibold text-dark/60">Udarsy</span>
+          {/* ── Article Header ── */}
+          <header className="max-w-[700px] mx-auto space-y-4 mb-10">
+            <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
+              <span className="text-green">{post.category}</span>
               <span aria-hidden="true">·</span>
               <time dateTime={post.date}>{formattedDate}</time>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                <Clock size={13} aria-hidden="true" />
-                {post.readTime} {t('reading_time_suffix')}
-              </span>
+              <span>{post.readTime} {t('reading_time_suffix')}</span>
             </div>
+            <h1 className="text-[30px] md:text-[42px] font-semibold tracking-[-0.025em] leading-[1.12] text-[#1d1d1f]">
+              {post.title}
+            </h1>
+            <p className="text-[18px] md:text-[20px] leading-[1.5] text-[#6e6e73] font-normal">
+              {post.excerpt}
+            </p>
           </header>
 
-          {/* ── Cover image ── */}
+          {/* ── Cover Image ── */}
           {post.coverImage && (
-            <div className="relative w-full h-64 md:h-96 rounded-3xl overflow-hidden mb-12 shadow-card">
+            <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden mb-12 bg-[#f5f5f7]">
               <Image
                 src={post.coverImage}
                 alt={post.title}
                 fill
                 className="object-cover"
-                sizes="(max-width: 768px) 100vw, 800px"
+                sizes="(max-width: 768px) 100vw, 920px"
                 priority
               />
             </div>
           )}
 
-          {/* ── Article content ── */}
-          <article>
+          {/* ── Article Body ── */}
+          <article className="max-w-[700px] mx-auto">
             {post.blocks?.map((block, i) => (
               <BlockRenderer key={i} block={block} />
             ))}
           </article>
 
-          {/* ── Tags ── */}
-          {post.tags && post.tags.length > 0 && (
-            <footer className="mt-12 pt-8 border-t border-dark/10">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-dark/40 mr-1">{t('keywords_label')}</span>
-                {post.tags.map((tag) => (
-                  <span key={tag} className="px-3 py-1 rounded-full bg-dark/5 text-dark/60 text-xs font-medium">
-                    #{tag.replace(/\s+/g, '-')}
-                  </span>
-                ))}
-              </div>
-            </footer>
-          )}
-
-          {/* ── CTA ── */}
-          <div className="mt-12 rounded-3xl bg-dark p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-start">
-              <div className="inline-flex items-center gap-2 text-green text-sm font-bold">
-                <BookOpen size={14} aria-hidden="true" />
+          {/* ── Minimalist CTA ── */}
+          <div className="max-w-[700px] mx-auto mt-14 rounded-2xl bg-[#f5f5f7] px-7 py-8 md:px-9 md:py-9 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+            <div className="space-y-1">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
                 {t('start_learning')}
-              </div>
-              <p className="text-white text-xl md:text-2xl font-extrabold leading-snug">
-                {t('join_cta')} <span className="text-green">{t('join_cta_highlight')}</span> {t('join_cta_suffix')}
+              </p>
+              <p className="text-[20px] md:text-[22px] font-semibold tracking-[-0.02em] leading-[1.25] text-[#1d1d1f]">
+                {t('join_cta')} {t('join_cta_highlight')} {t('join_cta_suffix')}
               </p>
             </div>
             <Link
               href="/signup"
-              className="flex-shrink-0 px-7 py-3.5 rounded-2xl bg-green text-white font-bold text-sm hover:bg-green/90 transition-colors shadow-lg shadow-green/30"
+              className="flex-shrink-0 px-6 py-3 rounded-full bg-[#1d1d1f] text-white font-medium text-[14px] hover:bg-[#1d1d1f]/85 transition-colors whitespace-nowrap"
             >
               {t('create_account')}
             </Link>
           </div>
 
-          {/* ── Related articles ── */}
+          {/* ── Related Articles ── */}
           {relatedPosts.length > 0 && (
-            <section className="mt-16" aria-label={t('related_articles')}>
-              <h2 className="text-xl font-extrabold text-dark mb-6">{t('related_articles')}</h2>
-              <ul className="grid sm:grid-cols-2 gap-5 list-none p-0" role="list">
+            <section className="max-w-[700px] mx-auto mt-16 pt-10 border-t border-black/[0.08]" aria-label={t('related_articles')}>
+              <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[#1d1d1f] mb-6">
+                {t('related_articles')}
+              </h2>
+              <ul className="grid sm:grid-cols-2 gap-6 list-none p-0" role="list">
                 {relatedPosts.map((related) => (
                   <li key={related.slug}>
                     <article>
-                      <Link
-                        href={`/blog/${related.slug}`}
-                        className="group flex flex-col h-full rounded-2xl overflow-hidden shadow-card hover:shadow-card-active transition-all duration-300 bg-white border border-dark/5"
-                      >
+                      <Link href={`/blog/${related.slug}`} className="group block">
                         {related.coverImage && (
-                          <div className="relative h-36 overflow-hidden flex-shrink-0">
+                          <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[#f5f5f7] mb-3">
                             <Image
                               src={related.coverImage}
                               alt={related.title}
                               fill
-                              className="object-cover group-hover:scale-105 transition-transform duration-500"
-                              sizes="(max-width: 640px) 100vw, 50vw"
+                              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                              sizes="(max-width: 640px) 100vw, 340px"
                             />
                           </div>
                         )}
-                        <div className="p-5 flex flex-col gap-2">
-                          <span className={`self-start px-2.5 py-0.5 rounded-full text-xs font-bold ${CATEGORY_COLORS[related.category] ?? 'bg-green/10 text-green'}`}>
-                            {related.category}
-                          </span>
-                          <h3 className="font-bold text-dark text-sm leading-snug group-hover:text-green transition-colors line-clamp-2">
-                            {related.title}
-                          </h3>
-                          <span className="inline-flex items-center gap-0.5 text-green font-bold text-xs mt-1">
-                            {t('read')} <ChevronRight size={12} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
-                          </span>
-                        </div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73] mb-1">
+                          {related.category}
+                        </p>
+                        <h3 className="text-[16px] font-semibold tracking-[-0.01em] leading-[1.3] text-[#1d1d1f] group-hover:text-green transition-colors line-clamp-2">
+                          {related.title}
+                        </h3>
                       </Link>
                     </article>
                   </li>
@@ -331,9 +298,9 @@ export default async function BlogPostPage({ params }: Props) {
             </section>
           )}
 
-          {/* ── Back to blog ── */}
-          <div className="mt-10">
-            <Link href="/blog" className="inline-flex items-center gap-2 text-sm text-dark/50 hover:text-green transition-colors font-medium">
+          {/* ── Back to Blog ── */}
+          <div className="max-w-[700px] mx-auto mt-12">
+            <Link href="/blog" className="inline-flex items-center gap-1.5 text-[14px] text-[#6e6e73] hover:text-[#1d1d1f] transition-colors font-medium">
               <ArrowLeft size={15} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
               {t('back_to_blog')}
             </Link>

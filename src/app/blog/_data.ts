@@ -190,21 +190,21 @@ export const posts: BlogPost[] = [
   {
     id: 'pass-bac-morocco',
     slug: 'comment-reussir-son-bac-maroc',
-    title: 'Comment réussir son BAC au Maroc — Méthodes et ressources 2025',
+    title: 'Comment réussir son BAC au Maroc 2027 : plan de révision et ressources',
     description:
-      'Guide pratique pour décrocher le baccalauréat marocain avec mention. Emploi du temps, techniques de révision et ressources Udarsy recommandées.',
+      'Plan de révision pratique pour réussir le Baccalauréat marocain 2027 avec mention : planning hebdomadaire, annales corrigées et calculateur de notes sur Udarsy.',
     excerpt:
-      'Emploi du temps optimal, techniques de mémorisation et ressources Udarsy pour décrocher votre baccalauréat marocain avec mention.',
+      'Planning de révision hebdomadaire, méthode des annales corrigées et ressources Udarsy pour décrocher votre Baccalauréat marocain avec mention.',
     category: 'Révisions',
     tags: ['bac maroc', 'revision bac', 'baccalaureat', 'lycee maroc'],
-    date: '2025-09-15',
+    date: '2026-12-20',
     readTime: '11 min',
     coverImage:
       'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033636f/cover-f0997faa-a7bd-4ecb-bea7-fff9acbe8acd.webp',
     keywords: [
-      'bac maroc 2025',
+      'bac maroc 2027',
       'réussir baccalauréat maroc',
-      'révision bac maroc',
+      'plan de révision bac maroc',
       'préparation bac maroc',
       'باكالوريا المغرب',
     ],
@@ -212,6 +212,18 @@ export const posts: BlogPost[] = [
       {
         type: 'p',
         text: "Le Baccalauréat marocain est l'examen qui conditionne l'accès à l'enseignement supérieur et, souvent, l'orientation professionnelle de toute une vie. Pourtant, réussir le BAC avec une bonne note n'est pas réservé aux élèves les plus doués — c'est d'abord une question d'organisation, de méthode et d'accès aux bonnes ressources. Ce guide rassemble les stratégies les plus efficaces, validées par des milliers d'élèves marocains.",
+      },
+      {
+        type: 'h2',
+        text: "Plan de révision pratique semaine par semaine",
+      },
+      {
+        type: 'ul',
+        items: [
+          "Lundi à Vendredi (2h/jour) : 1h30 sur une matière à fort coefficient (Maths, Physique-Chimie ou SVT / Arabe et Philosophie) + 30 min de fiches de synthèse.",
+          "Samedi (3h) : un sujet d'examen national ou devoir complet en conditions réelles, chronométré.",
+          "Dimanche (1h30) : correction détaillée des erreurs de la semaine et révision ciblée des chapitres faibles.",
+        ],
       },
       {
         type: 'h2',
@@ -1208,11 +1220,11 @@ export const posts: BlogPost[] = [
   {
     id: 'school-calendar-2026-2027',
     slug: 'calendrier-scolaire-maroc-2026-2027',
-    title: "Calendrier scolaire Maroc 2026-2027 : Vacances scolaires, Jours fériés et Examens",
+    title: "Vacances scolaires Maroc 2026-2027 : toutes les dates (Calendrier officiel)",
     description:
-      "Toutes les dates officielles du calendrier scolaire Maroc 2026-2027 : rentrée, 5 périodes de vacances scolaires, jours fériés nationaux, Brevet et Baccalauréat 2027.",
+      "Vacances scolaires Maroc 2026-2027 : toutes les dates officielles (mi-année 24-31 janvier, printemps 21-28 mars, mai), jours fériés, Brevet et Baccalauréat 2027.",
     excerpt:
-      "Retrouvez le calendrier officiel des vacances scolaires 2026-2027 au Maroc, les jours fériés et les dates des examens du Bac et du Brevet.",
+      "Retrouvez toutes les dates officielles des vacances scolaires 2026-2027 au Maroc, les jours fériés et les dates des examens du Bac et du Brevet.",
     category: 'Calendrier',
     tags: ['calendrier scolaire 2026-2027', 'vacances scolaires maroc 2026-2027', 'bac 2027', 'rentrée scolaire maroc 2026'],
     date: '2026-09-01',
@@ -1220,9 +1232,9 @@ export const posts: BlogPost[] = [
     coverImage:
       'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-e1eb5505-115e-4e43-8a8a-660e39e9045b.webp',
     keywords: [
+      'vacances scolaires maroc 2026-2027',
       'calendrier scolaire maroc 2026-2027',
-      'calendrier vacances scolaires 2026 2027 maroc',
-      'vacances scolaires 2026 2027 maroc',
+      'لائحة العطل المدرسية 2026-2027 بالمغرب',
       'rentrée scolaire maroc 2026',
       'bac maroc 2027',
     ],

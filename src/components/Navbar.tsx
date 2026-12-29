@@ -8,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { User, LogIn, LayoutGrid, BookOpen, House, CalendarDays, Menu, X, Users, MessageCircle, Share2, Bell, Check, CheckCheck, UserCheck } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
-import { LanguageSwitcher } from "./LanguageSwitcher";
 import api from "@/lib/api";
 import { useSnackbar } from "@/contexts/SnackbarContext";
 
@@ -183,8 +182,109 @@ function NotificationBell() {
   );
 }
 
+type NavIconProps = { active?: boolean; className?: string };
+
+function HomeNavIcon({ active, className }: NavIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <path
+        d="M3.5 10.2L12 3.5l8.5 6.7V19a2 2 0 0 1-2 2h-4.2v-5.2a2.3 2.3 0 0 0-4.6 0V21H5.5a2 2 0 0 1-2-2v-8.8Z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.16 : 0}
+        stroke="currentColor"
+        strokeWidth={active ? 2.1 : 1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function CoursesNavIcon({ active, className }: NavIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" stroke="currentColor" strokeWidth={active ? 2.1 : 1.75} />
+      <rect
+        x="13.5"
+        y="3.5"
+        width="7"
+        height="7"
+        rx="2.2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.22 : 0}
+        stroke="currentColor"
+        strokeWidth={active ? 2.1 : 1.75}
+      />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2.2" stroke="currentColor" strokeWidth={active ? 2.1 : 1.75} />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2.2" stroke="currentColor" strokeWidth={active ? 2.1 : 1.75} />
+    </svg>
+  );
+}
+
+function NewsNavIcon({ active, className }: NavIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <rect
+        x="4"
+        y="3.5"
+        width="16"
+        height="17"
+        rx="3"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.14 : 0}
+        stroke="currentColor"
+        strokeWidth={active ? 2.1 : 1.75}
+      />
+      <path d="M8 8.5h8M8 12.5h8M8 16.5h4.5" stroke="currentColor" strokeWidth={active ? 2.1 : 1.75} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ChatNavIcon({ active, className }: NavIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <path
+        d="M4.5 11.5c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5-3.36 7.5-7.5 7.5c-1.26 0-2.45-.31-3.5-.86L4.5 19.5l1.14-3.7A7.46 7.46 0 0 1 4.5 11.5Z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.16 : 0}
+        stroke="currentColor"
+        strokeWidth={active ? 2.1 : 1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="9.2" cy="11.5" r="1" fill="currentColor" />
+      <circle cx="12" cy="11.5" r="1" fill="currentColor" />
+      <circle cx="14.8" cy="11.5" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ProfileNavIcon({ active, className }: NavIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="8"
+        r="3.5"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.18 : 0}
+        stroke="currentColor"
+        strokeWidth={active ? 2.1 : 1.75}
+      />
+      <path
+        d="M5 19.5c.7-3.2 3.5-5 7-5s6.3 1.8 7 5"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={active ? 0.12 : 0}
+        stroke="currentColor"
+        strokeWidth={active ? 2.1 : 1.75}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 type BottomNavProps = {
-  bottomTabs: { href: string; label: string; icon: React.ElementType }[];
+  bottomTabs: { href: string; label: string; icon: React.ComponentType<NavIconProps> }[];
   isTabActive: (href: string) => boolean;
   isAuthenticated: boolean;
   user: any;
@@ -204,6 +304,7 @@ function BottomNavBar({ bottomTabs, isTabActive, isAuthenticated, user, getPhoto
       {/* Tab items */}
       {bottomTabs.map((tab) => {
         const active = isTabActive(tab.href);
+        const TabIcon = tab.icon;
         return (
           <Link
             key={tab.href}
@@ -213,12 +314,11 @@ function BottomNavBar({ bottomTabs, isTabActive, isAuthenticated, user, getPhoto
             {active && (
               <div className="absolute inset-x-1 inset-y-1 rounded-[18px] bg-green/10" />
             )}
-            <tab.icon
-              size={22}
-              strokeWidth={active ? 2.5 : 1.8}
-              className={`relative z-10 transition-all duration-200 ${active ? 'text-green scale-110' : 'text-dark/35'}`}
+            <TabIcon
+              active={active}
+              className={`w-[22px] h-[22px] relative z-10 transition-all duration-200 ${active ? 'text-green scale-110' : 'text-dark/40'}`}
             />
-            <span className={`relative z-10 text-[9px] font-black tracking-wide transition-all duration-200 ${active ? 'text-green' : 'text-dark/30'}`}>
+            <span className={`relative z-10 text-[9px] font-black tracking-wide transition-all duration-200 ${active ? 'text-green' : 'text-dark/35'}`}>
               {tab.label}
             </span>
           </Link>
@@ -239,10 +339,13 @@ function BottomNavBar({ bottomTabs, isTabActive, isAuthenticated, user, getPhoto
               <Image src={getPhotoURL(user.photoURL) || ''} alt="" width={24} height={24} className="w-full h-full object-cover" unoptimized={!getPhotoURL(user.photoURL)?.startsWith('http')} />
             </div>
           ) : (
-            <User size={22} strokeWidth={isProfileActive ? 2.5 : 1.8} className={`transition-colors ${isProfileActive ? 'text-green' : 'text-dark/35'}`} />
+            <ProfileNavIcon
+              active={isProfileActive}
+              className={`w-[22px] h-[22px] transition-colors ${isProfileActive ? 'text-green' : 'text-dark/40'}`}
+            />
           )}
         </div>
-        <span className={`relative z-10 text-[9px] font-black tracking-wide transition-all duration-200 ${isProfileActive ? 'text-green' : 'text-dark/30'}`}>
+        <span className={`relative z-10 text-[9px] font-black tracking-wide transition-all duration-200 ${isProfileActive ? 'text-green' : 'text-dark/35'}`}>
           Me
         </span>
       </Link>
@@ -310,10 +413,10 @@ export const Navbar = () => {
   // authed users get Chat at the end. The trailing Me/Profile tab is appended
   // inside BottomNavBar. Mirrors the navLinksBase logic above.
   const bottomTabs = [
-    ...(isAuthenticated ? [] : [{ href: "/", label: t('home'), icon: House }]),
-    { href: "/courses", label: t('explore'), icon: LayoutGrid },
-    { href: "/news", label: t('news'), icon: BookOpen },
-    ...(isAuthenticated ? [{ href: "/profile/chat", label: t('chat_room'), icon: MessageCircle }] : []),
+    ...(isAuthenticated ? [] : [{ href: "/", label: t('home'), icon: HomeNavIcon }]),
+    { href: "/courses", label: t('explore'), icon: CoursesNavIcon },
+    { href: "/news", label: t('news'), icon: NewsNavIcon },
+    ...(isAuthenticated ? [{ href: "/profile/chat", label: t('chat_room'), icon: ChatNavIcon }] : []),
   ];
 
   const isTabActive = (href: string) => {
@@ -323,32 +426,39 @@ export const Navbar = () => {
 
   return (
     <>
-      {/* ── Mobile Top Bar — ONLY on home page ── */}
+      {/* ── Mobile Top Icons (bar disabled) — ONLY on home page ── */}
       {(pathname === '/' || pathname === `/${locale}`) && (
         <div
-          className={`fixed top-0 left-0 right-0 w-full z-50 px-5 py-3.5 flex items-center justify-between md:hidden transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'} bg-green/90 backdrop-blur-xl border-b border-white/10`}
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath opacity='.5' d='M96 95h4v1h-4v4h-1v-4h-9v4h-1v-4h-9v4h-1v-4h-9v4h-1v-4h-9v4h-1v-4h-9v4h-1v-4h-9v4h-1v-4h-9v4h-1v-4H0v-1h15v-9H0v-1h15v-9H0v-1h15v-9H0v-1h15v-9H0v-1h15v-9H0v-1h15v-9H0v-1h15v-9H0v-1h15V0h1v15h9V0h1v15h9V0h1v15h9V0h1v15h9V0h1v15h9V0h1v15h9V0h1v15h9V0h1v15h9V0h1v15h4v1h-4v9h4v1h-4v9h4v1h-4v9h4v1h-4v9h4v1h-4v9h4v1h-4v9h4v1h-4v9h4v1h-4v9zm-1 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-9-10h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm9-10v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-9-10h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm9-10v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-9-10h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm9-10v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-10 0v-9h-9v9h9zm-9-10h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9zm10 0h9v-9h-9v9z'/%3E%3Cpath d='M6 5V0H5v5H0v1h5v94h1V6h94V5H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-          }}
+          className={`fixed top-0 left-0 right-0 w-full z-50 px-5 py-3.5 flex items-center justify-between md:hidden pointer-events-none transition-transform duration-300 ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}
         >
-          <Link href={brandHref} aria-label="Udarsy — الرئيسية" className="flex items-center gap-2.5 group relative z-10">
-            <div className="w-8 h-8 rounded-[10px] flex items-center justify-center shadow-lg bg-white shadow-black/10 p-1.5">
-              <UdarsyLogo className="w-full h-full" color="#10b981" />
-            </div>
-            <span className="text-[19px] font-black tracking-tighter text-white">Udarsy</span>
+          <Link
+            href={brandHref}
+            aria-label="Udarsy — الرئيسية"
+            className="pointer-events-auto flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+          >
+            <UdarsyLogo className="w-8 h-8" color="#10b981" />
           </Link>
 
-          <div className="flex items-center gap-2 relative z-10">
-            <LanguageSwitcher mode="compact" />
-            <NotificationBell />
-            <Link href={isAuthenticated ? "/profile" : "/login"} aria-label={isAuthenticated ? t('profile') : t('signin')} className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-green overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-green/10 hover:scale-105 active:scale-95 transition-all">
-              {isAuthenticated && user?.photoURL ? (
-                <Image src={getPhotoURL(user.photoURL) || ''} alt="Profile" width={36} height={36} className="w-full h-full object-cover" unoptimized={!getPhotoURL(user.photoURL)?.startsWith('http')} />
-              ) : (
-                <User size={18} strokeWidth={2.5} />
-              )}
-            </Link>
-          </div>
+          <Link
+            href={isAuthenticated ? "/profile" : "/login"}
+            aria-label={isAuthenticated ? t('profile') : t('signin')}
+            className={`pointer-events-auto h-9 rounded-full flex items-center justify-center text-green overflow-hidden hover:scale-105 active:scale-95 transition-transform ${
+              isAuthenticated
+                ? 'w-9 bg-white/90 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-green/15'
+                : 'px-3.5 gap-1.5 bg-transparent border-[1.5px] border-green/60'
+            }`}
+          >
+            {isAuthenticated && user?.photoURL ? (
+              <Image src={getPhotoURL(user.photoURL) || ''} alt="Profile" width={36} height={36} className="w-full h-full object-cover" unoptimized={!getPhotoURL(user.photoURL)?.startsWith('http')} />
+            ) : isAuthenticated ? (
+              <ProfileNavIcon className="w-[18px] h-[18px]" active />
+            ) : (
+              <>
+                <ProfileNavIcon className="w-[15px] h-[15px]" active />
+                <span className="text-[12px] font-bold text-dark">{t('signin')}</span>
+              </>
+            )}
+          </Link>
         </div>
       )}
 

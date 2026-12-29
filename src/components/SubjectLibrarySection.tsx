@@ -1,91 +1,120 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useCallback, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
+import Link from "next/link";
+import { BookOpen, Cpu, TrendingUp, Users } from "lucide-react";
+import { triggerCardWaterRipple } from "./cardRipple";
 import "./SubjectLibrarySection.css";
 
-// Interlocking modular card geometry (400x220):
-// 1) Primary 90°-rotated "L" frame (┌): top arm 40% height (88px), left leg 32% width (128px),
-//    24px outer radii, 20px concave inner fillet at (128, 88).
-const SL_L_PATH = [
-  "M 24 0",
-  "L 376 0",
-  "A 24 24 0 0 1 400 24",
-  "L 400 64",
-  "A 24 24 0 0 1 376 88",
-  "L 148 88",
-  "A 20 20 0 0 0 128 108",
-  "L 128 196",
-  "A 24 24 0 0 1 104 220",
-  "L 24 220",
-  "A 24 24 0 0 1 0 196",
-  "L 0 24",
-  "A 24 24 0 0 1 24 0",
-  "Z",
-].join(" ");
+/* Exact confirmed geometry, 340x182 reference. */
+const SK_PATH =
+  "M65.609 0 L326.5 0 A13.5 13.5 0 0 1 340 13.5 " +
+  "L340 168.5 A13.5 13.5 0 0 1 326.5 182 L64.985 182 " +
+  "A10 10 0 0 1 56.101 173.521 A55.75 55.75 0 0 0 8.479 126.899 " +
+  "A10 10 0 0 1 0 117.015 L0 65.609 " +
+  "A10 10 0 0 1 13.605 56.281 A33 33 0 0 0 56.281 13.605 " +
+  "A10 10 0 0 1 65.609 0 Z";
+
+const SK_QUARTER =
+  "M0 148.148 L0 169 A13 13 0 0 0 13 182 " +
+  "L33.852 182 A12.25 12.25 0 0 0 45.371 165.582 " +
+  "A48.25 48.25 0 0 0 16.418 136.629 " +
+  "A12.25 12.25 0 0 0 0 148.148 Z";
+
+/* Regular halftone dots, whole card, 16px grid */
+const SK_DOTS: Array<{ cx: number; cy: number; r: number }> = [];
+for (let row = 0, y = 12; y < 182; row++, y += 16) {
+  for (let col = 0, x = 12; x < 340; col++, x += 16) {
+    const r = Number((0.8 + 2.6 * (x / 340) * (0.55 + 0.45 * Math.sin(row * 0.9 + col * 0.35))).toFixed(1));
+    SK_DOTS.push({ cx: x, cy: y, r });
+  }
+}
 
 type FeatureRow = {
   key: "card1" | "card2" | "card3" | "card4";
-  icon: string;
+  Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  colorClass: string;
+  href: string;
 };
-
-type ParticleShape = "circle" | "rect" | "diamond" | "triangle" | "ring";
-
-type LParticle = {
-  shape: ParticleShape;
-  x: number;
-  y: number;
-  size: number;
-  color: string;
-  animIdx: number;
-  dur: number;
-  delay: number;
-};
-
-const SHAPES: ParticleShape[] = ["circle", "rect", "diamond", "triangle"];
-const PARTICLE_COLORS_DARK = [
-  "rgba(167, 243, 208, 0.48)",
-  "rgba(110, 231, 183, 0.42)",
-  "rgba(255, 255, 255, 0.34)",
-  "rgba(134, 239, 172, 0.44)",
-];
-
-const PARTICLE_COLORS_LIGHT = [
-  "rgba(58, 170, 106, 0.30)",
-  "rgba(30, 122, 70, 0.24)",
-  "rgba(23, 73, 47, 0.20)",
-  "rgba(58, 170, 106, 0.22)",
-];
-
-function generateCardParticles(shape: ParticleShape, isInverted: boolean, count = 12): LParticle[] {
-  const palette = isInverted ? PARTICLE_COLORS_LIGHT : PARTICLE_COLORS_DARK;
-  const list: LParticle[] = [];
-  for (let idx = 0; idx < count; idx++) {
-    // ~60% in top arm (0..390 x 8..80), ~40% in left leg (10..118 x 92..210)
-    const inArm = idx < Math.ceil(count * 0.6);
-    const x = inArm ? 14 + Math.random() * 372 : 12 + Math.random() * 104;
-    const y = inArm ? 10 + Math.random() * 68 : 94 + Math.random() * 114;
-    list.push({
-      shape,
-      x: Math.round(x * 10) / 10,
-      y: Math.round(y * 10) / 10,
-      size: Math.round((1.6 + Math.random() * 1.6) * 10) / 10,
-      color: palette[Math.floor(Math.random() * palette.length)],
-      animIdx: 1 + Math.floor(Math.random() * 8),
-      dur: Math.round((4.2 + Math.random() * 4.3) * 10) / 10,
-      delay: -Math.round(Math.random() * 8 * 10) / 10,
-    });
-  }
-  return list;
-}
 
 const FEATURES: FeatureRow[] = [
-  { key: "card1", icon: "/stats/Curriculum.webp" },
-  { key: "card2", icon: "/stats/AI%20tutoring.webp" },
-  { key: "card3", icon: "/stats/Track%20progress.webp" },
-  { key: "card4", icon: "/stats/Trusted%20community.webp" },
+  { key: "card1", Icon: BookOpen,   colorClass: "sk-c-g1", href: "/courses" },
+  { key: "card2", Icon: Cpu,        colorClass: "sk-c-g2", href: "/courses" },
+  { key: "card3", Icon: TrendingUp, colorClass: "sk-c-g3", href: "/profile" },
+  { key: "card4", Icon: Users,      colorClass: "sk-c-g4", href: "/contributions" },
 ];
+
+type CardPoint = { x: number; y: number; w: number; h: number };
+type HoverLine = {
+  id: string;
+  d: string;
+  delay: number;
+  dur: number;
+  width: number;
+  opacity: number;
+};
+
+// Deterministic pseudo-random helper so lines look organic and varied per card
+function seeded(seed: number): number {
+  const x = Math.sin(seed * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
+}
+
+function buildSpawnLines(sourceIdx: number, rects: CardPoint[]): HoverLine[] {
+  const src = rects[sourceIdx];
+  const dstIdx = (sourceIdx + 1) % rects.length;
+  const dst = rects[dstIdx];
+  if (!src || !dst) return [];
+
+  const lines: HoverLine[] = [];
+  const totalLines = 12;
+
+  const dx = dst.x - src.x;
+  const dy = dst.y - src.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  // Unit vector from source to next card, and perpendicular unit vector
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const px = -uy;
+  const py = ux;
+
+  for (let k = 0; k < totalLines; k++) {
+    const r1 = seeded(sourceIdx * 100 + k * 7 + 1);
+    const r2 = seeded(sourceIdx * 100 + k * 7 + 2);
+    const r3 = seeded(sourceIdx * 100 + k * 7 + 3);
+
+    // Alternate symmetric upper and lower circular arcs fanning outward
+    const side = k % 2 === 0 ? 1 : -1;
+    const tier = Math.floor(k / 2); // 0..5
+    const arcHeight = side * (65 + tier * 26 + (r1 - 0.5) * 14);
+
+    // Start & end points spread cleanly around the card edges
+    const startAngle = (k / totalLines) * Math.PI * 2;
+    const sx = src.x + Math.cos(startAngle) * (src.w * 0.28);
+    const sy = src.y + Math.sin(startAngle) * (src.h * 0.28);
+    const ex = dst.x + Math.cos(startAngle + Math.PI) * (dst.w * 0.24);
+    const ey = dst.y + Math.sin(startAngle + Math.PI) * (dst.h * 0.24);
+
+    // Circular-arc cubic Bezier control points (symmetric along perpendicular)
+    const cx1 = sx + ux * (dist * 0.22) + px * arcHeight;
+    const cy1 = sy + uy * (dist * 0.22) + py * arcHeight;
+    const cx2 = ex - ux * (dist * 0.22) + px * arcHeight;
+    const cy2 = ey - uy * (dist * 0.22) + py * arcHeight;
+
+    lines.push({
+      id: `${sourceIdx}-${k}`,
+      d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${cx1.toFixed(1)} ${cy1.toFixed(1)}, ${cx2.toFixed(1)} ${cy2.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+      delay: (k % 6) * 0.07,
+      dur: 1.25 + r2 * 0.35,
+      width: 0.8 + r3 * 0.6,
+      opacity: 0.55 + r1 * 0.35,
+    });
+  }
+
+  return lines;
+}
 
 export function SubjectLibrarySection() {
   const t = useTranslations("SubjectCards");
@@ -94,21 +123,106 @@ export function SubjectLibrarySection() {
   const uid = useId().replace(/:/g, "");
 
   const rootRef = useRef<HTMLElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const burstSeqRef = useRef(0);
+  const scrollTriggeredRef = useRef(false);
   const [inView, setInView] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [cardParticles, setCardParticles] = useState<LParticle[][]>([]);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [bursts, setBursts] = useState<Array<{ id: number; sourceIdx: number }>>([]);
+  const [gridBox, setGridBox] = useState<{ w: number; h: number; rects: CardPoint[] }>({
+    w: 0,
+    h: 0,
+    rects: [],
+  });
+
+  const measureGrid = useCallback(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const gRect = grid.getBoundingClientRect();
+    const rects: CardPoint[] = cardRefs.current.map((el) => {
+      if (!el) return { x: 0, y: 0, w: 0, h: 0 };
+      const r = el.getBoundingClientRect();
+      return {
+        x: r.left - gRect.left + r.width / 2,
+        y: r.top - gRect.top + r.height / 2,
+        w: r.width,
+        h: r.height,
+      };
+    });
+    setGridBox({ w: gRect.width, h: gRect.height, rects });
+  }, []);
+
+  const spawnBurst = useCallback((sourceIdx: number) => {
+    const id = ++burstSeqRef.current;
+    const targetIdx = (sourceIdx + 1) % FEATURES.length;
+    setBursts((prev) => [...prev.slice(-4), { id, sourceIdx }]);
+
+    window.setTimeout(() => {
+      const targetEl = cardRefs.current[targetIdx];
+      if (targetEl) {
+        triggerCardWaterRipple(targetEl, 0.5, 0.5);
+      }
+    }, 900);
+
+    window.setTimeout(() => {
+      setBursts((prev) => prev.filter((b) => b.id !== id));
+    }, 2050);
+  }, []);
 
   useEffect(() => {
-    setCardParticles(FEATURES.map((_, i) => generateCardParticles(SHAPES[i % SHAPES.length], i % 2 === 1, 12)));
+    measureGrid();
+    window.addEventListener("resize", measureGrid, { passive: true });
+    return () => window.removeEventListener("resize", measureGrid);
+  }, [measureGrid]);
 
+  useEffect(() => {
+    if (!inView || scrollTriggeredRef.current) return;
+    scrollTriggeredRef.current = true;
+    measureGrid();
+    // Cascade line bursts across cards when scrolling into view
+    const timers = [0, 1, 2].map((idx) =>
+      window.setTimeout(() => {
+        measureGrid();
+        spawnBurst(idx);
+      }, 350 + idx * 550)
+    );
+    return () => timers.forEach(window.clearTimeout);
+  }, [inView, measureGrid, spawnBurst]);
+
+  useEffect(() => {
+    if (hoveredIdx === null) return;
+    const iv = window.setInterval(() => {
+      spawnBurst(hoveredIdx);
+    }, 1250);
+    return () => window.clearInterval(iv);
+  }, [hoveredIdx, spawnBurst]);
+
+  const activePaths = useMemo(() => {
+    if (gridBox.w <= 0 || bursts.length === 0) return [];
+    return bursts.flatMap((b) =>
+      buildSpawnLines(b.sourceIdx, gridBox.rects).map((ln) => ({
+        ...ln,
+        key: `${b.id}-${ln.id}`,
+      }))
+    );
+  }, [bursts, gridBox]);
+
+  const activeTargetIdx =
+    hoveredIdx !== null
+      ? (hoveredIdx + 1) % FEATURES.length
+      : bursts.length > 0
+      ? (bursts[bursts.length - 1].sourceIdx + 1) % FEATURES.length
+      : null;
+
+  useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         setIsVisible(entry.isIntersecting);
-        if (entry.isIntersecting) {
-          setInView(true);
-        }
+        if (entry.isIntersecting) setInView(true);
       },
       { threshold: 0.05, rootMargin: "40px 0px" },
     );
@@ -138,19 +252,8 @@ export function SubjectLibrarySection() {
           </div>
 
           <div className="sl-left">
-            <span className="sl-badge">
-              <svg
-                className="sl-badge__star"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3l2.5 5.5L20 9.5l-4 4 1 5.5L12 16.5 7 19l1-5.5-4-4 5.5-1L12 3z" />
-              </svg>
+            <span className="sl-badge pill-breathe">
+              <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" aria-hidden="true" />
               {t("badge")}
             </span>
 
@@ -175,221 +278,105 @@ export function SubjectLibrarySection() {
           </div>
         </div>
 
-        <div className="sl-grid">
+        <div ref={gridRef} className="sl-grid relative" dir="ltr">
+          {activePaths.length > 0 && (
+            <svg
+              className="sk-lines-svg"
+              viewBox={`0 0 ${gridBox.w} ${gridBox.h}`}
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id={`sk-lgrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#1f5a36" />
+                  <stop offset="50%" stopColor="#3aaa6a" />
+                  <stop offset="100%" stopColor="#5cc88a" />
+                </linearGradient>
+              </defs>
+              {activePaths.map((ln) => (
+                <path
+                  key={ln.key}
+                  d={ln.d}
+                  pathLength={1}
+                  fill="none"
+                  stroke={`url(#sk-lgrad-${uid})`}
+                  strokeWidth={ln.width}
+                  strokeLinecap="round"
+                  opacity={ln.opacity}
+                  className="sk-spawn-line"
+                  style={{
+                    animationDuration: `${ln.dur}s`,
+                    animationDelay: `${ln.delay}s`,
+                  }}
+                />
+              ))}
+            </svg>
+          )}
+
           {FEATURES.map((f, i) => {
-            const isInv = i % 2 === 1;
-            const gradLId = `sl-lgrad-${uid}-${i}`;
-            const gradNId = `sl-ngrad-${uid}-${i}`;
-            const clipLId = `sl-lclip-${uid}-${i}`;
-            const patId = `sl-pat-${uid}-${i}`;
-            const texStroke = isInv ? "rgba(167, 243, 208, 0.14)" : "rgba(58, 170, 106, 0.12)";
-            const texDot1 = isInv ? "rgba(167, 243, 208, 0.22)" : "rgba(58, 170, 106, 0.18)";
-            const texDot2 = isInv ? "rgba(167, 243, 208, 0.12)" : "rgba(58, 170, 106, 0.11)";
+            const clipId = `skc-${uid}-${i}`;
+            const stepNum = String(i + 1).padStart(2, "0");
+            const isNextTarget = activeTargetIdx === i;
+
             return (
-              <article className={`sl-card${isInv ? " sl-card--inv" : ""}`} key={f.key}>
-                {/* 400x220 Orthographic interlocking L-frame + nested rectangle */}
-                <svg
-                  className="sl-card__svg"
-                  viewBox="0 0 400 220"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id={gradLId} x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor={isInv ? "#ffffff" : "#17492f"} />
-                      <stop offset="100%" stopColor={isInv ? "#f5faf7" : "#1e613e"} />
-                    </linearGradient>
-                    <linearGradient id={gradNId} x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor={isInv ? "#17492f" : "#ffffff"} />
-                      <stop offset="100%" stopColor={isInv ? "#1e613e" : "#ffffff"} />
-                    </linearGradient>
-                    <clipPath id={clipLId}>
-                      <path d={SL_L_PATH} />
-                    </clipPath>
+              <Link
+                key={f.key}
+                ref={(el) => {
+                  cardRefs.current[i] = el;
+                }}
+                href={f.href}
+                onMouseEnter={() => {
+                  if (gridBox.w === 0) measureGrid();
+                  setHoveredIdx(i);
+                  spawnBurst(i);
+                }}
+                onMouseLeave={() => setHoveredIdx(null)}
+                onFocus={() => {
+                  if (gridBox.w === 0) measureGrid();
+                  setHoveredIdx(i);
+                  spawnBurst(i);
+                }}
+                onBlur={() => setHoveredIdx(null)}
+                className={`sk-card ${f.colorClass} ${isNextTarget ? "sk-card--target" : ""}`}
+                style={{ animationDelay: `${i * 0.08}s` }}
+              >
+                <span className="sk-bg" aria-hidden="true">
+                  <svg className="sk-shape" viewBox="0 0 340 182" preserveAspectRatio="none">
+                    <defs>
+                      <clipPath id={clipId}>
+                        <path d={SK_PATH} />
+                      </clipPath>
+                    </defs>
+                    <path style={{ fill: "var(--pin)" }} d={SK_PATH} />
+                    <g clipPath={`url(#${clipId})`}>
+                      {SK_DOTS.map((d, di) => (
+                        <circle key={di} cx={d.cx} cy={d.cy} r={d.r} fill="rgba(255,255,255,.28)" />
+                      ))}
+                    </g>
+                  </svg>
+                </span>
 
-                    {/* Unique subtle texture per nested card */}
-                    {i === 0 && (
-                      <pattern id={patId} width="14" height="14" patternUnits="userSpaceOnUse">
-                        <path d="M 14 0 L 0 0 0 14" fill="none" stroke={texStroke} strokeWidth="1" />
-                      </pattern>
-                    )}
-                    {i === 1 && (
-                      <pattern id={patId} width="10" height="10" patternUnits="userSpaceOnUse">
-                        <circle cx="2.5" cy="2.5" r="1.1" fill={texDot1} />
-                        <circle cx="7.5" cy="7.5" r="0.8" fill={texDot2} />
-                      </pattern>
-                    )}
-                    {i === 2 && (
-                      <pattern id={patId} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <line x1="0" y1="0" x2="0" y2="10" stroke={texStroke} strokeWidth="1.2" />
-                      </pattern>
-                    )}
-                    {i === 3 && (
-                      <pattern id={patId} width="18" height="18" patternUnits="userSpaceOnUse">
-                        <circle cx="9" cy="9" r="6" fill="none" stroke={texStroke} strokeWidth="1" />
-                      </pattern>
-                    )}
-                  </defs>
-
-                  {/* 1. Primary 90-degree rotated "L" frame (┌) */}
-                  <path
-                    d={SL_L_PATH}
-                    fill={`url(#${gradLId})`}
-                    stroke={isInv ? "rgba(26, 58, 42, 0.14)" : "rgba(58, 170, 106, 0.28)"}
-                    strokeWidth="1.25"
-                    vectorEffect="non-scaling-stroke"
-                  />
-
-                  {/* Bouncing multi-shape particles clipped strictly inside the L-shape */}
-                  <g clipPath={`url(#${clipLId})`}>
-                    {(cardParticles[i] ?? []).map((p, pIdx) => {
-                      const cls = `sl-pt sl-pt--${p.animIdx}`;
-                      const st = {
-                        animationDuration: `${p.dur}s`,
-                        animationDelay: `${p.delay}s`,
-                      };
-                      if (p.shape === "rect") {
-                        return (
-                          <rect
-                            key={pIdx}
-                            className={cls}
-                            x={p.x - p.size}
-                            y={p.y - p.size * 0.7}
-                            width={p.size * 2}
-                            height={p.size * 1.4}
-                            rx="0.8"
-                            fill={p.color}
-                            style={st}
-                          />
-                        );
-                      }
-                      if (p.shape === "diamond") {
-                        return (
-                          <polygon
-                            key={pIdx}
-                            className={cls}
-                            points={`${p.x},${p.y - p.size} ${p.x + p.size},${p.y} ${p.x},${p.y + p.size} ${p.x - p.size},${p.y}`}
-                            fill={p.color}
-                            style={st}
-                          />
-                        );
-                      }
-                      if (p.shape === "triangle") {
-                        return (
-                          <polygon
-                            key={pIdx}
-                            className={cls}
-                            points={`${p.x},${p.y - p.size} ${p.x + p.size},${p.y + p.size * 0.8} ${p.x - p.size},${p.y + p.size * 0.8}`}
-                            fill={p.color}
-                            style={st}
-                          />
-                        );
-                      }
-                      if (p.shape === "ring") {
-                        return (
-                          <circle
-                            key={pIdx}
-                            className={cls}
-                            cx={p.x}
-                            cy={p.y}
-                            r={p.size}
-                            fill="none"
-                            stroke={p.color}
-                            strokeWidth="0.9"
-                            style={st}
-                          />
-                        );
-                      }
-                      return (
-                        <circle
-                          key={pIdx}
-                          className={cls}
-                          cx={p.x}
-                          cy={p.y}
-                          r={p.size}
-                          fill={p.color}
-                          style={st}
-                        />
-                      );
-                    })}
-                  </g>
-
-                  {/* Animated contour trace around the L-frame */}
-                  <path
-                    className="sl-card__trace"
-                    d={SL_L_PATH}
-                    pathLength={100}
-                    fill="none"
-                    stroke="#5cc88a"
-                    strokeWidth="2"
-                    vectorEffect="non-scaling-stroke"
-                  />
-
-                  {/* 2. Smaller nested rectangle (10px gap: x=138, y=98, w=262, h=122, r=18) */}
-                  <rect
-                    className="sl-card__nested"
-                    x="138"
-                    y="98"
-                    width="262"
-                    height="122"
-                    rx="18"
-                    ry="18"
-                    fill={`url(#${gradNId})`}
-                    stroke={isInv ? "rgba(58, 170, 106, 0.30)" : "rgba(26, 58, 42, 0.14)"}
-                    strokeWidth="1.25"
-                    vectorEffect="non-scaling-stroke"
-                  />
-
-                  {/* Texture overlay inside the nested rectangle */}
-                  <rect
-                    x="138"
-                    y="98"
-                    width="262"
-                    height="122"
-                    rx="18"
-                    ry="18"
-                    fill={`url(#${patId})`}
-                    pointerEvents="none"
-                  />
-                </svg>
-
-                {/* Top arm content: icon + title */}
-                <div className="sl-card__arm">
-                  <span className="sl-card__icon-wrap" aria-hidden="true">
-                    <Image
-                      src={f.icon}
-                      alt=""
-                      width={72}
-                      height={72}
-                      className="sl-card__icon-img"
-                    />
+                <span className="sk-circle" aria-hidden="true">
+                  <span className="sk-circle-ico">
+                    <f.Icon strokeWidth={2.2} />
                   </span>
-                  <h3 className="sl-card__title">{t(`${f.key}_title`)}</h3>
-                </div>
+                </span>
 
-                {/* Left leg content: bold step index + signal bars */}
-                <div className="sl-card__leg" aria-hidden="true">
-                  <span className="sl-card__index">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="sl-card__leg-bars">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                </div>
+                <span className="sk-quarter" aria-hidden="true">
+                  <svg viewBox="0 0 340 182" preserveAspectRatio="none">
+                    <path d={SK_QUARTER} />
+                  </svg>
+                  <b>{stepNum}</b>
+                </span>
 
-                {/* Nested rectangle content: description + subtle action arrow */}
-                <div className="sl-card__body">
-                  <p className="sl-card__desc">{t(`${f.key}_desc`)}</p>
-                  <span className="sl-card__arrow" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M5 12h14" />
-                      <path d="M13 5l7 7-7 7" />
-                    </svg>
+                <span className="sk-copy" dir={isRTL ? "rtl" : "ltr"}>
+                  <span className="sk-eyebrow">UDARSY · {stepNum}</span>
+                  <h3 className="sk-title">{t(`${f.key}_title`)}</h3>
+                  <span className="sk-desc">{t(`${f.key}_desc`)}</span>
+                  <span className="sk-actions">
+                    <span className="sk-open">{t(`${f.key}_cta`)}</span>
                   </span>
-                </div>
-              </article>
+                </span>
+              </Link>
             );
           })}
         </div>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { User } from '@/types';
 import { setGateUser } from '@/lib/verifyGate';
+import { trackEvent } from '@/lib/analytics';
 
 interface AuthContextType {
     user: User | null;
@@ -185,6 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(userData);
 
             if (isNewUser) {
+                trackEvent({ event: 'sign_up', category: 'Auth', label: 'google', referred: !!referralCode });
                 router.push('/onboarding');
             } else if (userData.role === 'teacher' || userData.role === 'instructor') {
                 router.push(getDashboardPath(userData.role));

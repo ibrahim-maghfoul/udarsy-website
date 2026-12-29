@@ -89,10 +89,33 @@ async function LessonSchemas({ slug }: { slug: string }) {
       ],
     };
 
+    const videos = Array.isArray((lesson as any).videos) ? (lesson as any).videos : [];
+    const videoSchemas = videos
+      .filter((v: any) => v && typeof v === "object" && (v.title || lesson.title))
+      .slice(0, 5)
+      .map((v: any) => ({
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        name: v.title || (lesson.title as string),
+        description: `فيديو شرح درس "${v.title || lesson.title}" على منصة يودرسي — Vidéo du cours "${v.title || lesson.title}" sur Udarsy.`,
+        thumbnailUrl: v.thumbnail || `${SITE_URL}/og-image.png`,
+        uploadDate: (lesson as any).createdAt || "2025-09-01",
+        ...(v.url ? { contentUrl: v.url, embedUrl: v.url } : {}),
+        publisher: {
+          "@type": "EducationalOrganization",
+          "@id": `${SITE_URL}/#organization`,
+          name: "Udarsy",
+          url: SITE_URL,
+        },
+      }));
+
     return (
       <>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(courseSchema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
+        {videoSchemas.map((vs: object, idx: number) => (
+          <script key={idx} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(vs) }} />
+        ))}
       </>
     );
   } catch {

@@ -53,9 +53,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
 
   const titles: Record<string, string> = {
-    fr: `Calendrier scolaire Maroc ${SCHOOL_YEAR.label} — Vacances, examens, calendrier interactif`,
-    ar: `التقويم المدرسي بالمغرب ${SCHOOL_YEAR.label} — العطل والامتحانات والتقويم التفاعلي`,
-    en: `Moroccan School Calendar ${SCHOOL_YEAR.label} — Holidays, Exams, Interactive Calendar`,
+    fr: `Vacances scolaires Maroc ${SCHOOL_YEAR.label} : toutes les dates`,
+    ar: `لائحة العطل المدرسية ${SCHOOL_YEAR.label} بالمغرب`,
+    en: `Moroccan School Calendar ${SCHOOL_YEAR.label} — Holidays & Exams`,
   };
   const descriptions: Record<string, string> = {
     fr: `Calendrier scolaire ${SCHOOL_YEAR.label} au Maroc : 5 périodes de vacances, examens du Bac et du Brevet, fêtes nationales. Outil interactif pour organiser votre année scolaire.`,

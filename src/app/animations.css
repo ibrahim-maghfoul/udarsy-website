@@ -99,6 +99,22 @@
   to   { opacity: 1; translate: 0 0;    scale: 1; }
 }
 
+/* ─── Symmetrical width-expanding pill animation (matches Pricing swipe pill) ─── */
+@keyframes pillBreathe {
+  0%, 100% { padding-inline: 16px; }
+  50%      { padding-inline: 24px; }
+}
+
+.pill-breathe {
+  animation: pillBreathe 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-breathe {
+    animation: none;
+  }
+}
+
 /* ─── Hero card blob animations (HeroSection) ─── */
 @keyframes card-blob-enter     { from { transform: translate3d(0,150%,0)  scale(1.4); } to { transform: translateZ(0) scale(1.4); } }
 @keyframes card-blob-enter-top { from { transform: translate3d(0,-150%,0) scale(1.4); } to { transform: translateZ(0) scale(1.4); } }

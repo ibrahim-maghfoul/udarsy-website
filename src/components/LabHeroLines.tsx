@@ -14,6 +14,8 @@ type SoloLine = {
   swirlDir: number; // +1 or -1: curves around the center title
   startTime: number;
   duration: number;
+  converged?: boolean;
+  convergedAt?: number;
   px: Float32Array;
   py: Float32Array;
   head: number;
@@ -61,6 +63,7 @@ export function LabHeroLines() {
     let rafId = 0;
     let visible = true;
     let lastNow = performance.now();
+    let convergeTarget: { x: number; y: number } | null = null;
 
     const resize = () => {
       const parent = canvas.parentElement;
@@ -120,6 +123,8 @@ export function LabHeroLines() {
       l.py[0] = l.y;
       l.head = 0;
       l.count = 1;
+      l.converged = false;
+      l.convergedAt = 0;
     };
 
     const lines: SoloLine[] = [];
@@ -183,24 +188,65 @@ export function LabHeroLines() {
         const remaining = l.duration - elapsed;
 
         // Always keep the leading ball traveling until the line finishes & disappears
-        const tSec = elapsed * 0.001;
-        l.angle += Math.sin(tSec * l.turnFreq + l.phase) * l.turnAmp * dt;
+        if (convergeTarget) {
+          if (l.converged) {
+            const sinceHit = now - (l.convergedAt || now);
+            const shrink = Math.max(0, 1 - sinceHit / 260);
+            const visibleCount = Math.floor(l.count * shrink);
+            if (visibleCount >= 2) {
+              ctx.globalAlpha = shrink;
+              ctx.lineWidth = l.width;
+              ctx.strokeStyle = l.color;
+              ctx.beginPath();
+              const startIdx = (l.head - visibleCount + 1 + l.cap) % l.cap;
+              ctx.moveTo(l.px[startIdx], l.py[startIdx]);
+              for (let i = 1; i < visibleCount; i++) {
+                const pIdx = (startIdx + i) % l.cap;
+                ctx.lineTo(l.px[pIdx], l.py[pIdx]);
+              }
+              ctx.lineTo(convergeTarget.x, convergeTarget.y);
+              ctx.stroke();
+            }
+            continue;
+          }
 
-        // Curl into an orbit around the middle so lines turn and stay near the center
-        const cdx = l.x - centerX;
-        const cdy = l.y - centerY;
-        const distSq = cdx * cdx + cdy * cdy;
-        if (distSq < avoidR2 && distSq > 1) {
-          const dist = Math.sqrt(distSq);
-          const strength = 1 - dist / avoidR;
-          const radialAngle = Math.atan2(cdy, cdx);
-          const orbitAngle = radialAngle + l.swirlDir * (Math.PI * 0.62);
-          const diff = normalizeAngle(orbitAngle - l.angle);
-          l.angle += diff * (2.4 + strength * 4.2) * dt;
+          const tdx = convergeTarget.x - l.x;
+          const tdy = convergeTarget.y - l.y;
+          const dist = Math.hypot(tdx, tdy);
+          if (dist <= 22) {
+            l.x = convergeTarget.x;
+            l.y = convergeTarget.y;
+            l.converged = true;
+            l.convergedAt = now;
+            continue;
+          }
+
+          const targetAngle = Math.atan2(tdy, tdx);
+          const diff = normalizeAngle(targetAngle - l.angle);
+          l.angle += diff * Math.min(1, 10 * dt);
+          const stepDist = Math.min(dist, l.speed * dt);
+          l.x += Math.cos(l.angle) * stepDist;
+          l.y += Math.sin(l.angle) * stepDist;
+        } else {
+          const tSec = elapsed * 0.001;
+          l.angle += Math.sin(tSec * l.turnFreq + l.phase) * l.turnAmp * dt;
+
+          // Curl into an orbit around the middle so lines turn and stay near the center
+          const cdx = l.x - centerX;
+          const cdy = l.y - centerY;
+          const distSq = cdx * cdx + cdy * cdy;
+          if (distSq < avoidR2 && distSq > 1) {
+            const dist = Math.sqrt(distSq);
+            const strength = 1 - dist / avoidR;
+            const radialAngle = Math.atan2(cdy, cdx);
+            const orbitAngle = radialAngle + l.swirlDir * (Math.PI * 0.62);
+            const diff = normalizeAngle(orbitAngle - l.angle);
+            l.angle += diff * (2.4 + strength * 4.2) * dt;
+          }
+
+          l.x += Math.cos(l.angle) * l.speed * dt;
+          l.y += Math.sin(l.angle) * l.speed * dt;
         }
-
-        l.x += Math.cos(l.angle) * l.speed * dt;
-        l.y += Math.sin(l.angle) * l.speed * dt;
 
         const dx = l.x - l.px[l.head];
         const dy = l.y - l.py[l.head];
@@ -256,11 +302,30 @@ export function LabHeroLines() {
     };
     document.addEventListener("visibilitychange", onVis);
 
+    const onConverge = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ x: number; y: number }>).detail;
+      if (!detail) return;
+      const rect = canvas.getBoundingClientRect();
+      convergeTarget = {
+        x: detail.x - rect.left,
+        y: detail.y - rect.top,
+      };
+      const nowMs = performance.now();
+      for (const l of lines) {
+        if (l.startTime > nowMs) l.startTime = nowMs;
+        l.duration = Math.max(l.duration, (nowMs - l.startTime) + 2500);
+        l.speed = 860 + Math.random() * 260;
+      }
+      startRAF();
+    };
+    window.addEventListener("udarsy:hero-lines-converge", onConverge);
+
     startRAF();
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("udarsy:hero-lines-converge", onConverge);
       document.removeEventListener("visibilitychange", onVis);
       obs.disconnect();
     };

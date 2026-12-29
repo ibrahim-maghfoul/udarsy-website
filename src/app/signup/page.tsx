@@ -29,6 +29,10 @@ export default function SignupPage() {
     const turnstileRef = useRef<TurnstileInstance>(null);
 
     useEffect(() => {
+        trackEvent({ event: 'sign_up_start', category: 'Auth' });
+    }, []);
+
+    useEffect(() => {
         const ref = searchParams.get('ref');
         if (ref) setReferralCode(ref.toUpperCase());
     }, [searchParams]);

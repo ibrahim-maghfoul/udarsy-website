@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BookOpen, Clock, ChevronRight, Rss } from 'lucide-react';
-import { getPostsByLocale, CATEGORY_COLORS } from './_data';
+import { ChevronRight } from 'lucide-react';
+import { getPostsByLocale } from './_data';
 import { getTranslations, getLocale } from 'next-intl/server';
+import { BentoGridItem } from './BentoGridItem';
+import './blog.css';
 
 export const metadata: Metadata = {
   title: 'Blog — Guides, Conseils et Ressources Éducatives',
@@ -31,6 +33,25 @@ export const metadata: Metadata = {
   alternates: { canonical: '/blog' },
 };
 
+// 6-column Bento layout patterns with varied widths and heights (zero orphan gaps for 10 items)
+const BENTO_SLOTS: Array<{
+  span: string;
+  horizontal?: boolean;
+  tall?: boolean;
+  direction: 'left' | 'right' | 'bottom';
+}> = [
+  { span: 'lg:col-span-4 lg:row-span-2', tall: true, direction: 'left' },
+  { span: 'lg:col-span-2 lg:row-span-2', tall: true, direction: 'right' },
+  { span: 'lg:col-span-2 lg:row-span-2', tall: true, direction: 'left' },
+  { span: 'lg:col-span-4 lg:row-span-1', horizontal: true, direction: 'right' },
+  { span: 'lg:col-span-2 lg:row-span-1', direction: 'bottom' },
+  { span: 'lg:col-span-2 lg:row-span-1', direction: 'right' },
+  { span: 'lg:col-span-3 lg:row-span-2', tall: true, direction: 'left' },
+  { span: 'lg:col-span-3 lg:row-span-1', horizontal: true, direction: 'right' },
+  { span: 'lg:col-span-3 lg:row-span-1', horizontal: true, direction: 'bottom' },
+  { span: 'lg:col-span-6 lg:row-span-1', horizontal: true, direction: 'bottom' },
+];
+
 export default async function BlogPage() {
   const [t, locale] = await Promise.all([
     getTranslations('Blog'),
@@ -41,7 +62,6 @@ export default async function BlogPage() {
   const [featured, ...rest] = allPosts;
 
   const isRtl = locale === 'ar';
-
   const dateLocale = locale === 'ar' ? 'ar-MA' : locale === 'en' ? 'en-US' : 'fr-MA';
 
   const blogListJsonLd = {
@@ -73,138 +93,167 @@ export default async function BlogPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(blogListJsonLd) }}
       />
 
-      <main className="min-h-screen pt-8 md:pt-24 lg:pt-36 pb-32 px-[clamp(16px,5vw,48px)]" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="max-w-7xl mx-auto space-y-16">
+      <main className="min-h-screen blog-croisement-bg pt-10 md:pt-24 lg:pt-28 pb-24 px-5 sm:px-8" dir={isRtl ? 'rtl' : 'ltr'}>
+        <div className="max-w-[940px] mx-auto">
 
-          {/* ── Header ── */}
-          <header className="text-center space-y-5 max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green/10 text-green text-sm font-bold">
-              <Rss size={14} aria-hidden="true" />
+          {/* ── Editorial Header ── */}
+          <header className="pb-10 md:pb-12 border-b border-black/[0.08]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6e6e73] mb-3">
               {t('pill')}
-            </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-dark leading-tight">
-              {t('headline_1')}{' '}
-              <span className="text-green">{t('headline_highlight')}</span>
+            </p>
+            <h1 className="text-[34px] md:text-[48px] font-semibold tracking-[-0.025em] leading-[1.08] text-[#1d1d1f] max-w-2xl">
+              {t('headline_1')} {t('headline_highlight')}
             </h1>
-            <p className="text-dark/60 text-lg leading-relaxed">
+            <p className="mt-4 text-[17px] md:text-[19px] leading-[1.5] text-[#6e6e73] max-w-2xl font-normal">
               {t('subtitle')}
             </p>
           </header>
 
-          {/* ── Featured article ── */}
+          {/* ── Featured Article ── */}
           {featured && (
-            <article aria-label={t('featured_label')}>
-              <Link
-                href={`/blog/${featured.slug}`}
-                className="group grid md:grid-cols-2 gap-0 rounded-3xl overflow-hidden shadow-card hover:shadow-card-active transition-all duration-300 bg-white border border-dark/5"
-              >
-                <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[260px] overflow-hidden">
-                  <Image
-                    src={featured.coverImage ?? '/placeholder-blog.jpg'}
-                    alt={featured.title}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    priority
-                  />
-                </div>
-                <div className="p-8 md:p-12 flex flex-col justify-center gap-5">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${CATEGORY_COLORS[featured.category] ?? 'bg-green/10 text-green'}`}>
-                      {featured.category}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-dark/40 text-xs">
-                      <Clock size={12} aria-hidden="true" />
-                      {featured.readTime}
-                    </span>
-                    <time className="text-dark/40 text-xs" dateTime={featured.date}>
-                      {new Date(featured.date).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' })}
-                    </time>
+            <section aria-label={t('featured_label')} className="py-8 border-b border-black/[0.08]">
+              <article className="blog-contour-card">
+                <Link
+                  href={`/blog/${featured.slug}`}
+                  className="blog-contour-inner group grid md:grid-cols-12 gap-5 items-center p-3.5 md:p-4"
+                >
+                  <div className="md:col-span-6 relative aspect-[16/9] max-h-[220px] rounded-xl overflow-hidden bg-[#f5f5f7]">
+                    <Image
+                      src={featured.coverImage ?? '/placeholder-blog.jpg'}
+                      alt={featured.title}
+                      fill
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                      sizes="(max-width: 768px) 100vw, 480px"
+                      priority
+                    />
                   </div>
-                  <h2 className="text-2xl md:text-3xl font-extrabold text-dark leading-snug group-hover:text-green transition-colors">
-                    {featured.title}
-                  </h2>
-                  <p className="text-dark/60 leading-relaxed line-clamp-3">
-                    {featured.excerpt}
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-green font-bold text-sm mt-auto">
-                    {t('read_article')}
-                    <ChevronRight size={16} aria-hidden="true" className={`group-hover:translate-x-1 transition-transform ${isRtl ? 'rotate-180' : ''}`} />
-                  </span>
-                </div>
-              </Link>
-            </article>
+                  <div className="md:col-span-6 flex flex-col gap-2.5 px-1 md:px-2">
+                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73]">
+                      <span className="text-green">{featured.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={featured.date}>
+                        {new Date(featured.date).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </time>
+                    </div>
+                    <h2 className="text-[20px] md:text-[23px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#1d1d1f] group-hover:text-green transition-colors">
+                      {featured.title}
+                    </h2>
+                    <p className="text-[14px] leading-[1.5] text-[#6e6e73] line-clamp-2">
+                      {featured.excerpt}
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-[13px] font-medium text-green pt-0.5">
+                      {t('read_article')}
+                      <ChevronRight size={14} aria-hidden="true" className={`transition-transform duration-200 group-hover:translate-x-0.5 ${isRtl ? 'rotate-180' : ''}`} />
+                    </span>
+                  </div>
+                </Link>
+              </article>
+            </section>
           )}
 
-          {/* ── Article grid ── */}
+          {/* ── Varied Bento Article Grid ── */}
           {rest.length > 0 && (
-            <section aria-label={t('all_articles')}>
-              <h2 className="text-2xl font-extrabold text-dark mb-8">{t('all_articles')}</h2>
-              <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 list-none p-0" role="list">
-                {rest.map((post) => (
-                  <li key={post.slug}>
-                    <article>
-                      <Link
-                        href={`/blog/${post.slug}`}
-                        className="group flex flex-col h-full rounded-2xl overflow-hidden shadow-card hover:shadow-card-active transition-all duration-300 bg-white border border-dark/5"
-                      >
-                        <div className="relative aspect-[4/3] overflow-hidden flex-shrink-0">
-                          <Image
-                            src={post.coverImage ?? '/placeholder-blog.jpg'}
-                            alt={post.title}
-                            fill
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
-                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                          />
-                        </div>
-                        <div className="p-6 flex flex-col gap-3 flex-grow">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${CATEGORY_COLORS[post.category] ?? 'bg-green/10 text-green'}`}>
-                              {post.category}
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-dark/40 text-xs">
-                              <Clock size={11} aria-hidden="true" />
-                              {post.readTime}
-                            </span>
+            <section aria-label={t('all_articles')} className="py-10">
+              <h2 className="text-[20px] md:text-[22px] font-semibold tracking-[-0.02em] text-[#1d1d1f] mb-6">
+                {t('all_articles')}
+              </h2>
+              <ul
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 lg:auto-rows-[165px] gap-4 list-none p-0"
+                role="list"
+              >
+                {rest.map((post, index) => {
+                  const slot = BENTO_SLOTS[index % BENTO_SLOTS.length];
+                  const isHorizontal = !!slot.horizontal;
+
+                  return (
+                    <BentoGridItem
+                      key={post.slug}
+                      className={`${slot.span} min-h-[165px]`}
+                      direction={slot.direction}
+                      delay={index * 0.12}
+                    >
+                      <article className="blog-contour-card h-full">
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          className={`blog-contour-inner group flex h-full ${
+                            isHorizontal ? 'flex-col sm:flex-row' : 'flex-col'
+                          }`}
+                        >
+                          <div
+                            className={`relative overflow-hidden bg-[#f5f5f7] flex-shrink-0 ${
+                              isHorizontal
+                                ? 'aspect-[16/9] sm:aspect-auto sm:w-[38%] sm:h-full'
+                                : slot.tall
+                                ? 'h-[48%] min-h-[120px] w-full'
+                                : 'h-[42%] min-h-[90px] w-full'
+                            }`}
+                          >
+                            <Image
+                              src={post.coverImage ?? '/placeholder-blog.jpg'}
+                              alt={post.title}
+                              fill
+                              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            />
                           </div>
-                          <h3 className="font-extrabold text-dark leading-snug group-hover:text-green transition-colors line-clamp-2">
-                            {post.title}
-                          </h3>
-                          <p className="text-dark/55 text-sm leading-relaxed line-clamp-3 flex-grow">
-                            {post.excerpt}
-                          </p>
-                          <div className="flex items-center justify-between pt-2 mt-auto border-t border-dark/5">
-                            <time className="text-dark/35 text-xs" dateTime={post.date}>
-                              {new Date(post.date).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })}
-                            </time>
-                            <span className="inline-flex items-center gap-0.5 text-green font-bold text-xs group-hover:gap-1 transition-all">
-                              {t('read')} <ChevronRight size={13} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
-                            </span>
+
+                          <div className="p-3.5 md:p-4 flex flex-col justify-between flex-grow min-w-0">
+                            <div>
+                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73] mb-1">
+                                <span className="text-[#1d1d1f]">{post.category}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{post.readTime}</span>
+                              </div>
+                              <h3
+                                className={`font-semibold tracking-[-0.015em] leading-[1.25] text-[#1d1d1f] group-hover:text-green transition-colors line-clamp-2 ${
+                                  slot.tall ? 'text-[16px] md:text-[18px]' : 'text-[14px] md:text-[15px]'
+                                }`}
+                              >
+                                {post.title}
+                              </h3>
+                              {(slot.tall || isHorizontal) && (
+                                <p className="mt-1.5 text-[12.5px] leading-[1.45] text-[#6e6e73] line-clamp-2">
+                                  {post.excerpt}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between pt-2 text-[11px] text-[#86868b]">
+                              <time dateTime={post.date}>
+                                {new Date(post.date).toLocaleDateString(dateLocale, {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </time>
+                              <span className="inline-flex items-center gap-0.5 text-green font-medium">
+                                {t('read')}
+                                <ChevronRight size={12} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </Link>
-                    </article>
-                  </li>
-                ))}
+                        </Link>
+                      </article>
+                    </BentoGridItem>
+                  );
+                })}
               </ul>
             </section>
           )}
 
-          {/* ── CTA strip ── */}
-          <aside className="rounded-3xl bg-dark p-10 md:p-14 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-start">
-              <div className="inline-flex items-center gap-2 text-green text-sm font-bold mb-1">
-                <BookOpen size={15} aria-hidden="true" />
+          {/* ── Minimalist CTA Band ── */}
+          <aside className="mt-4 rounded-2xl bg-[#f5f5f7] px-7 py-9 md:px-12 md:py-11 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1.5 max-w-xl">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
                 {t('cta_ready')}
-              </div>
-              <p className="text-white text-2xl md:text-3xl font-extrabold leading-snug">
-                {t('cta_headline')} <br className="hidden md:block" />
-                <span className="text-green">{t('cta_headline_highlight')}</span>
+              </p>
+              <p className="text-[22px] md:text-[26px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#1d1d1f]">
+                {t('cta_headline')} {t('cta_headline_highlight')}
               </p>
             </div>
             <Link
               href="/signup"
-              className="flex-shrink-0 px-8 py-4 rounded-2xl bg-green text-white font-bold text-sm hover:bg-green/90 transition-colors shadow-lg shadow-green/30"
+              className="flex-shrink-0 px-6 py-3 rounded-full bg-[#1d1d1f] text-white font-medium text-[14px] hover:bg-[#1d1d1f]/85 transition-colors"
             >
               {t('cta_btn')}
             </Link>

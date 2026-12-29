@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTranslations, useLocale } from "next-intl";
 import { DownloadButton } from "@/components/DownloadButton";
-import { MessageCircle, Users, Send, ShieldCheck } from "lucide-react";
+import { MessageCircle, MessagesSquare, ArrowUp, BadgeCheck } from "lucide-react";
 import Image from "next/image";
 
 const GlobeSphere = dynamic(
@@ -97,33 +97,20 @@ function ChatWindow({ msgs, roomTitle, roomStatus, showCta, active }: {
 
           {/* Room header */}
           <div
-            className="flex items-center justify-between gap-3 px-5 py-4"
-            style={{
-              background: "linear-gradient(180deg, #f8fcfa 0%, #f1f9f4 100%)",
-              borderBottom: "1px solid rgba(26,58,42,0.08)",
-            }}
+            className="flex items-center justify-between gap-3 px-5 py-3.5 bg-white"
+            style={{ borderBottom: "1px solid rgba(29,29,31,0.06)" }}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                style={{
-                  background: "linear-gradient(135deg, #3aaa6a 0%, #26824d 100%)",
-                  color: "#ffffff",
-                  boxShadow: "0 6px 14px -4px rgba(58,170,106,0.45)",
-                }}
-              >
-                <Users size={16} strokeWidth={2.2} />
+              <div className="w-9 h-9 rounded-full bg-[#eaf7ef] text-[#2d8a52] flex items-center justify-center shrink-0">
+                <MessagesSquare size={17} strokeWidth={2} />
               </div>
               <div className="min-w-0">
-                <div className="text-[13.5px] font-bold text-[#13291d] leading-tight truncate">
+                <div className="text-[14px] font-semibold tracking-[-0.01em] text-[#1d1d1f] leading-tight truncate">
                   {roomTitle}
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a] animate-pulse inline-block"
-                    style={{ boxShadow: "0 0 6px rgba(58,170,106,0.75)" }}
-                  />
-                  <span className="text-[10.5px] font-bold tracking-[0.04em] uppercase text-[#26824d]/80">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a] inline-block" />
+                  <span className="text-[11px] font-medium text-[#6e6e73]">
                     {roomStatus}
                   </span>
                 </div>
@@ -145,7 +132,7 @@ function ChatWindow({ msgs, roomTitle, roomStatus, showCta, active }: {
                   />
                 ))}
               </div>
-              <span className="ml-1.5 rtl:ml-0 rtl:mr-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3aaa6a]/12 text-[#1e7a46]">
+              <span className="ml-1.5 rtl:ml-0 rtl:mr-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#f5f5f7] text-[#1d1d1f]/70">
                 +21
               </span>
             </div>
@@ -162,40 +149,32 @@ function ChatWindow({ msgs, roomTitle, roomStatus, showCta, active }: {
                 return (
                   <div
                     key={msg.id}
-                    className="flex items-start gap-2.5 origin-bottom-left rtl:origin-bottom-right"
+                    className="flex items-end gap-2.5 origin-bottom-left rtl:origin-bottom-right"
                     style={{
-                      animation: "msg-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both",
+                      animation: "msg-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both",
                     }}
                   >
                     <Image
                       src={msg.img} alt={msg.name}
-                      width={34} height={34}
-                      className="w-[34px] h-[34px] rounded-full object-cover shrink-0 mt-0.5 ring-2 ring-[#3aaa6a]/15"
+                      width={30} height={30}
+                      className="w-[30px] h-[30px] rounded-full object-cover shrink-0 mb-0.5"
                       unoptimized
                     />
-                    <div
-                      className="flex-1 min-w-0 rounded-2xl px-3.5 py-2.5"
-                      style={{
-                        background: isTeacher
-                          ? "linear-gradient(135deg, rgba(58,170,106,0.10) 0%, rgba(58,170,106,0.04) 100%)"
-                          : "#f6f9f7",
-                        border: isTeacher
-                          ? "1px solid rgba(58,170,106,0.22)"
-                          : "1px solid rgba(26,58,42,0.06)",
-                      }}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[12px] font-bold text-[#13291d] truncate">{msg.name}</span>
-                          {isTeacher && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full bg-[#3aaa6a]/15 text-[#1e7a46] text-[9.5px] font-bold shrink-0">
-                              <ShieldCheck size={10} strokeWidth={2.5} />
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-[#1a3a2a]/40 font-medium shrink-0">{msg.time}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 mb-1 px-1">
+                        <span className="text-[11px] font-semibold text-[#6e6e73] truncate">{msg.name}</span>
+                        {isTeacher && (
+                          <BadgeCheck size={13} strokeWidth={2.2} className="text-[#3aaa6a] shrink-0" />
+                        )}
+                        <span className="text-[10px] text-[#86868b] ms-auto shrink-0">{msg.time}</span>
                       </div>
-                      <div className="text-[13px] text-[#1a3a2a]/80 font-medium leading-[1.48] break-words">
+                      <div
+                        className={`inline-block max-w-full rounded-[18px] rounded-bl-[5px] rtl:rounded-bl-[18px] rtl:rounded-br-[5px] px-3.5 py-2.5 text-[13px] leading-[1.45] break-words ${
+                          isTeacher
+                            ? "bg-[#3aaa6a] text-white font-medium"
+                            : "bg-[#f2f4f3] text-[#1d1d1f] font-normal"
+                        }`}
+                      >
                         {msg.text}
                       </div>
                     </div>
@@ -207,28 +186,19 @@ function ChatWindow({ msgs, roomTitle, roomStatus, showCta, active }: {
               {typingMsg && (
                 <div
                   key={`typing-${typingMsg.id}`}
-                  className="flex items-center gap-2.5 origin-bottom-left rtl:origin-bottom-right"
+                  className="flex items-end gap-2.5 origin-bottom-left rtl:origin-bottom-right"
                   style={{ animation: "msg-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both" }}
                 >
                   <Image
                     src={typingMsg.img} alt=""
-                    width={34} height={34}
-                    className="w-[34px] h-[34px] rounded-full object-cover shrink-0 ring-2 ring-[#3aaa6a]/20"
+                    width={30} height={30}
+                    className="w-[30px] h-[30px] rounded-full object-cover shrink-0"
                     unoptimized
                   />
-                  <div
-                    className="inline-flex items-center gap-2 rounded-2xl px-3.5 py-2.5"
-                    style={{
-                      background: "#f1f9f4",
-                      border: "1px solid rgba(58,170,106,0.18)",
-                    }}
-                  >
-                    <span className="text-[11px] font-bold text-[#1e7a46]">{typingMsg.name}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a]" style={{ animation: "typing-dot 0.9s infinite 0s" }} />
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a]" style={{ animation: "typing-dot 0.9s infinite 0.15s" }} />
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#3aaa6a]" style={{ animation: "typing-dot 0.9s infinite 0.3s" }} />
-                    </span>
+                  <div className="inline-flex items-center gap-1.5 rounded-[18px] rounded-bl-[5px] bg-[#f2f4f3] px-3.5 py-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#86868b]" style={{ animation: "typing-dot 0.9s infinite 0s" }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#86868b]" style={{ animation: "typing-dot 0.9s infinite 0.15s" }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#86868b]" style={{ animation: "typing-dot 0.9s infinite 0.3s" }} />
                   </div>
                 </div>
               )}
@@ -240,32 +210,13 @@ function ChatWindow({ msgs, roomTitle, roomStatus, showCta, active }: {
           </div>
 
           {/* Input bar */}
-          <div
-            className="px-4 py-3.5"
-            style={{
-              borderTop: "1px solid rgba(26,58,42,0.07)",
-              background: "#fafcfb",
-            }}
-          >
-            <div
-              className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2"
-              style={{
-                background: "#ffffff",
-                border: "1px solid rgba(26,58,42,0.10)",
-                boxShadow: "0 2px 8px -4px rgba(16,42,28,0.08)",
-              }}
-            >
-              <span className="flex-1 text-[12.5px] text-[#1a3a2a]/45 font-medium truncate">
+          <div className="px-4 py-3 bg-white border-t border-black/[0.05]">
+            <div className="flex items-center gap-2 rounded-full bg-[#f5f5f7] px-4 py-1.5">
+              <span className="flex-1 text-[12.5px] text-[#6e6e73] font-normal truncate">
                 {t("chat_input_placeholder") || "Reply to the room…"}
               </span>
-              <div
-                className="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-white"
-                style={{
-                  background: "linear-gradient(135deg, #3aaa6a 0%, #26824d 100%)",
-                  boxShadow: "0 4px 10px -2px rgba(58,170,106,0.45)",
-                }}
-              >
-                <Send size={13} strokeWidth={2.3} />
+              <div className="w-7 h-7 rounded-full bg-[#3aaa6a] shrink-0 flex items-center justify-center text-white">
+                <ArrowUp size={14} strokeWidth={2.5} />
               </div>
             </div>
           </div>
@@ -351,7 +302,7 @@ export const ChatFeatureSection = () => {
 
         {/* Header */}
         <div className="text-center px-4 max-w-xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-bold mb-4"
+          <div className="pill-breathe inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-bold mb-4"
             style={{ border: "1px solid rgba(125,211,168,0.28)", background: "rgba(58,170,106,0.09)",
               color: "rgba(210,245,225,0.82)", letterSpacing: "0.05em" }}>
             <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#7dd3a8" }} />

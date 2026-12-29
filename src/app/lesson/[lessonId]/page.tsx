@@ -1,9 +1,26 @@
+import { serverFetch } from "@/lib/serverFetch";
 import LessonPageClient from "./LessonPageClient";
 
-// Metadata + JSON-LD live in this route's layout.tsx (parent segment).
-// Keeping the page lean avoids the duplicate generateMetadata override the previous
-// page.tsx version caused (its title fell back to the bare lesson title without
-// the breadcrumb/Course schema the layout already emits).
-export default function LessonPage() {
-  return <LessonPageClient />;
+async function fetchInitialLesson(param: string) {
+  let lesson = await serverFetch<Record<string, unknown> | null>(
+    `/data/lesson/${encodeURIComponent(param)}`,
+    { revalidate: 3600 }
+  );
+  if (!lesson || !(lesson as any)._id) {
+    lesson = await serverFetch<Record<string, unknown> | null>(
+      `/data/lesson/by-slug/${encodeURIComponent(param)}`,
+      { revalidate: 3600 }
+    );
+  }
+  return lesson && (lesson as any)._id ? lesson : undefined;
+}
+
+export default async function LessonPage({
+  params,
+}: {
+  params: Promise<{ lessonId: string }>;
+}) {
+  const { lessonId } = await params;
+  const initialLesson = await fetchInitialLesson(lessonId);
+  return <LessonPageClient lessonId={lessonId} initialLesson={initialLesson} />;
 }

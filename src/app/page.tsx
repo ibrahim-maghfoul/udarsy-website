@@ -32,9 +32,8 @@ export default async function Home() {
       <HomeAuthRedirect />
       <div className="absolute top-0 left-0 w-full h-[120vh] bg-gradient-to-b from-green/[0.03] to-transparent pointer-events-none" />
 
-      <main className="flex flex-col pt-0 md:pt-[72px]">
-        {/* LabHero: negative margin counteracts navbar top padding so it fills the viewport edge-to-edge */}
-        <div className="md:-mt-[72px]"><LabHero /></div>
+      <main className="flex flex-col pt-0 md:pt-[96px]">
+        <div><LabHero /></div>
 
         {/* Trusted Strip (server-rendered, no JS needed) */}
         <div className="bg-green p-[40px_0_48px] relative z-5 overflow-hidden">

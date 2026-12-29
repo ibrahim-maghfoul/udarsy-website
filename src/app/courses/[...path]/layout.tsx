@@ -68,26 +68,27 @@ export async function generateMetadata({
 
     let title: string;
     let description: string;
+    const levelSuffix = chain.level?.title ? ` (${chain.level.title})` : "";
     switch (kind) {
       case "lesson":
-        title = `${chain.lesson?.title} — ${chain.subject?.title ?? "Cours"} | Udarsy`;
-        description = `درس ${chain.lesson?.title} بالفيديوهات والتمارين والامتحانات على منصة درسي. Leçon ${chain.lesson?.title} avec vidéos, exercices et examens sur Udarsy.`;
+        title = `${chain.lesson?.title} — ${chain.subject?.title ?? "Cours"}${levelSuffix}`;
+        description = `درس ${chain.lesson?.title}${levelSuffix} بالفيديوهات والتمارين والفروض على منصة يودرسي. ${chain.lesson?.title} : cours, exercices corrigés et devoirs au Maroc.`;
         break;
       case "subject":
-        title = `${chain.subject?.title} — Udarsy`;
-        description = `اكتشف دروس ${chain.subject?.title} بالفيديوهات والتمارين والامتحانات. Découvrez les leçons de ${chain.subject?.title} avec vidéos, exercices et examens sur Udarsy.`;
+        title = `${chain.subject?.title}${levelSuffix} — Cours, Exercices et Devoirs Maroc`;
+        description = `Cours, devoirs et exercices corrigés de ${chain.subject?.title}${chain.level ? ` en ${chain.level.title}` : ""} au Maroc. دروس وتمارين وفروض ${chain.subject?.title} على منصة يودرسي.`;
         break;
       case "guidance":
-        title = `${chain.guidance?.title} — Udarsy`;
-        description = `تصفح مواد ${chain.guidance?.title} بالدروس والفيديوهات والتمارين على منصة درسي. Parcourez les matières de ${chain.guidance?.title} sur Udarsy.`;
+        title = `${chain.guidance?.title}${levelSuffix} — Cours et Devoirs Maroc`;
+        description = `تصفح مواد ${chain.guidance?.title}${levelSuffix} بالدروس والفيديوهات والتمارين والفروض على منصة يودرسي. Parcourez les matières de ${chain.guidance?.title} sur Udarsy.`;
         break;
       case "level":
-        title = `${chain.level?.title} — ${chain.school?.title ?? ""} | Udarsy`;
-        description = `مسارات ومواد ${chain.level?.title} على منصة درسي التعليمية المغربية. Filières et matières de ${chain.level?.title} sur Udarsy.`;
+        title = `${chain.level?.title} — ${chain.school?.title ?? ""} Maroc`;
+        description = `مسارات ومواد ${chain.level?.title} على منصة يودرسي التعليمية المغربية. Filières, cours, exercices et devoirs de ${chain.level?.title} au Maroc.`;
         break;
       default:
-        title = `${chain.school?.title} — Udarsy`;
-        description = `مستويات ومواد ${chain.school?.title} على منصة درسي. Niveaux et matières de ${chain.school?.title} sur Udarsy.`;
+        title = `${chain.school?.title} — Cours et Devoirs Maroc`;
+        description = `مستويات ومواد ${chain.school?.title} على منصة يودرسي. Niveaux, matières, cours et devoirs de ${chain.school?.title} au Maroc.`;
     }
 
     return {
@@ -162,6 +163,33 @@ async function buildCurriculumSchemas(segments: string[]): Promise<object[]> {
           url: `${SITE_URL}/lesson/${l._id}`,
         })),
       });
+    } else if (kind === "lesson" && chain.lesson) {
+      const lessonDetail = await serverFetch<any>(`/data/lesson/${chain.lesson._id}`, { revalidate: 3600 });
+      schemas.push({
+        "@context": "https://schema.org",
+        "@type": "Course",
+        "@id": `${canonical}#course`,
+        name: chain.lesson.title,
+        description: `درس ${chain.lesson.title} بالفيديوهات والتمارين والامتحانات على منصة درسي. Cours et exercices pour ${chain.lesson.title} sur Udarsy.`,
+        url: canonical,
+        provider,
+        inLanguage: ["ar", "fr"],
+        educationalLevel: "secondary",
+        teaches: chain.lesson.title,
+      });
+      const videos = Array.isArray(lessonDetail?.videos) ? lessonDetail.videos : [];
+      for (const v of videos.filter((x: any) => x && typeof x === "object").slice(0, 5)) {
+        schemas.push({
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          name: v.title || chain.lesson.title,
+          description: `فيديو شرح درس "${v.title || chain.lesson.title}" على منصة يودرسي — Vidéo du cours "${v.title || chain.lesson.title}" sur Udarsy.`,
+          thumbnailUrl: v.thumbnail || `${SITE_URL}/og-image.png`,
+          uploadDate: lessonDetail?.createdAt || "2025-09-01",
+          ...(v.url ? { contentUrl: v.url, embedUrl: v.url } : {}),
+          publisher: provider,
+        });
+      }
     } else if (kind === "guidance" && chain.guidance) {
       const subjects = await serverFetch<Node[]>(`/data/subjects/${chain.guidance._id}`, { revalidate: 3600 });
       schemas.push({

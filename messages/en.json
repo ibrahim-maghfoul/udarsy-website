@@ -1087,7 +1087,11 @@
         "card3_title": "Track progress",
         "card3_desc": "Streaks, milestones and clear insights",
         "card4_title": "Trusted community",
-        "card4_desc": "Verified teachers, peers and mentors"
+        "card4_desc": "Verified teachers, peers and mentors",
+        "card1_cta": "Browse courses",
+        "card2_cta": "Try AI tutor",
+        "card3_cta": "View progress",
+        "card4_cta": "Join community"
     },
     "CookieBanner": {
         "title": "We use cookies",
@@ -1190,8 +1194,9 @@
     "LabHero": {
         "headline_1": "Learn",
         "headline_2": "Smarter",
+        "headline_2_words": ["Smarter", "Faster", "Deeper", "Clearer", "Stronger"],
         "headline_3": "Together",
-        "lead": "AI-powered learning platform for Moroccan students. Structured courses, personalised progress, and complete BAC preparation.",
+        "lead": "Free lessons, graded exercises, and national exams built around the Moroccan curriculum — from primary school to BAC.",
         "cta": "Start learning",
         "cards": {
             "anglais": "English",

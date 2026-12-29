@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cairo } from "next/font/google";
+import { Cairo, Cormorant_Garamond, Amiri } from "next/font/google";
 import "./globals.css";
 
 import { Navbar } from "@/components/Navbar";
@@ -27,28 +27,43 @@ const cairo = Cairo({
   adjustFontFallback: true,
 });
 
+const cormorant = Cormorant_Garamond({
+  variable: "--font-literary",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  style: ["italic"],
+  display: "swap",
+});
+
+const amiri = Amiri({
+  variable: "--font-literary-ar",
+  subsets: ["arabic"],
+  weight: ["700"],
+  display: "swap",
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
 
   const metaByLocale: Record<string, { title: string; description: string; ogLocale: string; alt: string }> = {
     fr: {
-      title: "Udarsy — Cours, Exercices et Examens BAC Maroc (Primaire, Collège, Lycée)",
+      title: "Udarsy – Cours, Exercices Corrigés et Examens au Maroc",
       description:
-        "Plateforme éducative marocaine gratuite : cours complets, exercices corrigés, examens nationaux et régionaux du Primaire au Baccalauréat (BIOF et Arabe).",
+        "Découvrez Udarsy, votre plateforme éducative au Maroc. Accédez aux cours, exercices corrigés, devoirs PDF et examens pour primaire, collège et lycée.",
       ogLocale: "fr_MA",
       alt: "Udarsy — Plateforme éducative marocaine",
     },
     ar: {
-      title: "Udarsy (يودرسي) — دروس مجانية، تمارين وامتحانات الباكالوريا في المغرب",
+      title: "Udarsy (يودرسي) – دروس، تمارين مصححة وامتحانات بالمغرب",
       description:
-        "يودرسي — دروس مجانية، تمارين تفاعلية وامتحانات نموذجية وفق المنهج المغربي. للتلاميذ من الابتدائي إلى الباكالوريا في المغرب.",
+        "اكتشف يودرسي، منصتك التعليمية في المغرب. دروس، تمارين مصححة، فروض PDF وامتحانات للتعليم الابتدائي والإعدادي والثانوي.",
       ogLocale: "ar_MA",
       alt: "Udarsy — منصة التعلم المغربية",
     },
     en: {
-      title: "Udarsy — Free Moroccan Curriculum Courses, Exercises & BAC Exams",
+      title: "Udarsy – Courses, Corrected Exercises & Exams in Morocco",
       description:
-        "Free Moroccan educational platform with lessons, interactive exercises, and national BAC & Brevet exams from Primary to High School.",
+        "Discover Udarsy, your educational platform in Morocco. Access courses, corrected exercises, PDF homework and exams for Primary, Middle and High School.",
       ogLocale: "en_US",
       alt: "Udarsy — Moroccan Learning Platform",
     },
@@ -227,7 +242,7 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className={`${cairo.variable} font-cairo antialiased`} suppressHydrationWarning>
+      <body className={`${cairo.variable} ${cormorant.variable} ${amiri.variable} font-cairo antialiased`} suppressHydrationWarning>
         {/* Google Analytics 4 — script injected after interactive, won't block render */}
         <GoogleAnalytics />
         <MicrosoftClarity />

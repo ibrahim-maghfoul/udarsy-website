@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     BookOpen, FileText, Play, ArrowLeft,
-    ClipboardList, CheckCircle2, GraduationCap, Search
+    ClipboardList, CheckCircle2, GraduationCap, Search, ChevronRight
 } from "lucide-react";
 import { getLessons, getSubjectBySlug, getSubjectById, curriculumPath, type CurriculumChain } from "@/services/data";
 import { useAuth } from "@/contexts/AuthContext";
@@ -77,6 +77,44 @@ export function SubjectLessonsView({ subjectId: subjectIdProp, chain, initialTit
                 />
 
                 <div className="max-w-6xl mx-auto relative">
+                    {chain && (
+                        <nav
+                            aria-label="breadcrumb"
+                            dir={isAr ? "rtl" : "ltr"}
+                            className="mb-4 flex items-center gap-1.5 text-xs text-dark/60 flex-wrap"
+                        >
+                            <Link href="/" className="hover:text-green transition-colors font-medium">Udarsy</Link>
+                            <ChevronRight size={12} className={isAr ? "rotate-180" : ""} />
+                            <Link href="/courses" className="hover:text-green transition-colors font-medium">{isAr ? "الدروس" : "Cours"}</Link>
+                            {chain.school && (
+                                <>
+                                    <ChevronRight size={12} className={isAr ? "rotate-180" : ""} />
+                                    <Link href={curriculumPath({ school: chain.school })} className="hover:text-green transition-colors font-medium">
+                                        {chain.school.title}
+                                    </Link>
+                                </>
+                            )}
+                            {chain.level && (
+                                <>
+                                    <ChevronRight size={12} className={isAr ? "rotate-180" : ""} />
+                                    <Link href={curriculumPath({ school: chain.school, level: chain.level })} className="hover:text-green transition-colors font-medium">
+                                        {chain.level.title}
+                                    </Link>
+                                </>
+                            )}
+                            {chain.guidance && !chain.guidance.implicit && (
+                                <>
+                                    <ChevronRight size={12} className={isAr ? "rotate-180" : ""} />
+                                    <Link href={curriculumPath({ school: chain.school, level: chain.level, guidance: chain.guidance })} className="hover:text-green transition-colors font-medium">
+                                        {chain.guidance.title}
+                                    </Link>
+                                </>
+                            )}
+                            <ChevronRight size={12} className={isAr ? "rotate-180" : ""} />
+                            <span className="text-dark/85 font-semibold">{subjectTitle}</span>
+                        </nav>
+                    )}
+
                     <button
                         onClick={() => router.back()}
                         className={`btn-back mb-5 ${isAr ? 'rtl flex-row-reverse' : ''}`}
@@ -89,6 +127,13 @@ export function SubjectLessonsView({ subjectId: subjectIdProp, chain, initialTit
                     <div className={`flex items-end justify-between gap-6 ${isAr ? 'flex-row-reverse' : ''}`}>
                         <div>
                             <h1 className="text-2xl font-bold text-dark">{subjectTitle || t("back_subjects")}</h1>
+                            {subjectTitle && (
+                                <p className="text-sm text-dark/60 mt-1.5 max-w-xl" dir={isAr ? "rtl" : undefined}>
+                                    {isAr
+                                        ? `دروس، تمارين مصححة وفروض ${subjectTitle}${chain?.level ? ` (${chain.level.title})` : ""} وفق المنهاج المغربي.`
+                                        : `Cours, exercices corrigés et devoirs de ${subjectTitle}${chain?.level ? ` — ${chain.level.title}` : ""} au Maroc.`}
+                                </p>
+                            )}
                         </div>
 
                         {/* Search bar */}

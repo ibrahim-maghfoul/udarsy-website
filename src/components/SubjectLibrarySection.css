@@ -188,8 +188,382 @@
   margin: 64px 0 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
+
+@media (max-width: 1100px) {
+  .sl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .sl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============ SK-CARD (Your daily study toolkit) ============ */
+.sk-card {
+  --pin: hsl(162, 55%, 79%);
+  --pin-dark: hsl(162, 74%, 30%);
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  aspect-ratio: 340 / 182;
+  container-type: inline-size;
+  color: #131613;
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.sk-card * {
+  pointer-events: none;
+}
+
+.sk-card:hover {
+  transform: translateY(-5px) scale(1.015);
+  z-index: 6;
+}
+
+.sk-card--target {
+  transform: translateY(-3px) scale(1.012);
+  z-index: 5;
+}
+
+.sk-lines-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes skLineTravel {
+  0% {
+    stroke-dashoffset: 0.42;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+.sk-spawn-line {
+  stroke-dasharray: 0.42 1;
+  stroke-dashoffset: 0.42;
+  will-change: stroke-dashoffset, opacity;
+  animation: skLineTravel 1.35s linear 1 forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-spawn-line {
+    animation: none;
+    opacity: 0.35;
+  }
+  .sk-shock-ring,
+  .sk-card-wave--hit,
+  .sk-water-wave,
+  .sk-water-crest {
+    animation: none;
+  }
+}
+
+/* Water-drop surface ripples radiating on the section background */
+.sk-bg-water-drop {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes skWaterRipple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.12);
+    opacity: 0;
+    border-width: 3px;
+  }
+  14% {
+    opacity: 0.78;
+  }
+  65% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+@keyframes skWaterCrest {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.sk-water-crest {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(58, 170, 106, 0) 42%,
+    rgba(58, 170, 106, 0.14) 56%,
+    rgba(92, 200, 138, 0.22) 62%,
+    rgba(255, 255, 255, 0.55) 66%,
+    rgba(58, 170, 106, 0) 74%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: skWaterCrest 1.25s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+.sk-water-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  border: 2px solid rgba(58, 170, 106, 0.48);
+  box-shadow:
+    0 0 14px rgba(58, 170, 106, 0.18),
+    inset 0 0 10px rgba(92, 200, 138, 0.16);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: skWaterRipple 1.25s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+/* Drop-wave shock ripple when lines enter the next card */
+.sk-shock-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 4% / 7.5%;
+}
+
+@keyframes skDropShock {
+  0% {
+    transform: translate(-50%, -50%) scale(0.08);
+    opacity: 0;
+    border-width: 3px;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.3);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+.sk-shock-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(31, 90, 54, 0.72);
+  box-shadow: 0 0 18px rgba(58, 170, 106, 0.35), inset 0 0 12px rgba(92, 200, 138, 0.25);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: skDropShock 0.85s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+@keyframes skCardWave {
+  0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg) skewX(0deg); }
+  18%  { transform: translate3d(4px, -6px, 0) scale(1.038, 0.968) rotate(1.1deg) skewX(-1.4deg); }
+  36%  { transform: translate3d(-3px, 3px, 0) scale(0.982, 1.024) rotate(-0.8deg) skewX(1deg); }
+  56%  { transform: translate3d(2px, -3px, 0) scale(1.016, 0.99) rotate(0.45deg) skewX(-0.5deg); }
+  78%  { transform: translate3d(-1px, 1px, 0) scale(0.996, 1.006) rotate(-0.2deg) skewX(0.2deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg) skewX(0deg); }
+}
+
+.sk-card-wave {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.sk-card-wave--hit {
+  animation: skCardWave 0.72s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.sk-bg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.sk-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sk-shape path {
+  stroke: none;
+}
+
+/* progress / icon circle, top-left cut */
+.sk-circle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 15%;
+  aspect-ratio: 1;
+  z-index: 4;
+  background: #ffffff;
+  border: 3px solid var(--pin);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.sk-circle-ico {
+  color: var(--pin-dark);
+  display: grid;
+  place-items: center;
+}
+
+.sk-circle-ico svg {
+  width: 6cqw;
+  height: 6cqw;
+}
+
+/* quarter circle, bottom-left cut */
+.sk-quarter {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+
+.sk-quarter svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sk-quarter path {
+  fill: var(--pin);
+  stroke: none;
+}
+
+.sk-quarter b {
+  position: absolute;
+  left: 3.5%;
+  bottom: 5%;
+  font-size: 4cqw;
+  font-weight: 900;
+  color: #131613;
+}
+
+/* text */
+.sk-copy {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 7.5% 7% 6% 24%;
+}
+
+.sk-eyebrow {
+  font-size: 3cqw;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  color: #131613;
+  opacity: 0.6;
+}
+
+.sk-title {
+  margin: 1.2cqw 0 0;
+  font-size: 6.4cqw;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #131613;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sk-desc {
+  margin-top: 2cqw;
+  font-size: 3.5cqw;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #131613;
+  opacity: 0.78;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sk-actions {
+  margin-top: auto;
+  padding-top: 2cqw;
+}
+
+.sk-open {
+  display: inline-block;
+  background: #ffffff;
+  color: #131613;
+  font-weight: 800;
+  font-size: 3.8cqw;
+  padding: 2.2cqw 4.8cqw;
+  border-radius: 999px;
+}
+
+/* Udarsy green palette shades */
+.sk-c-g1 { --pin: #c8ecd7; --pin-dark: #1f5a36; }
+.sk-c-g2 { --pin: #b7e6ca; --pin-dark: #18532f; }
+.sk-c-g3 { --pin: #d6f2e2; --pin-dark: #256f42; }
+.sk-c-g4 { --pin: #c2ebd3; --pin-dark: #1b5e36; }
 
 .sl-card {
   position: relative;
@@ -682,8 +1056,8 @@
   }
 
   .sl-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   .sl-card__arm {

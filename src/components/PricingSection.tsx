@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useLayoutEffect } from "react";
-import { Check, X, Crown, Zap, BookOpen, ArrowRight } from "lucide-react";
+import { useState, useRef } from "react";
+import { Check, X, ArrowRight, Layers, ShieldCheck, Compass } from "lucide-react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
@@ -129,7 +129,7 @@ function PaymentModal({
                   : "bg-green/10 text-green border border-green/20"
               }`}
             >
-              <Crown size={11} />
+              <Compass size={11} />
               {planName} · {amount} DH / {cycleUnit}
             </div>
             <h3 className="text-xl font-bold text-dark">
@@ -233,19 +233,13 @@ export function PricingSection() {
 
   const [cycle, setCycle]           = useState<Cycle>("monthly");
   const [activePlan, setActivePlan] = useState<PaidPlan | null>(null);
+  // Mobile circular carousel index: 0 = Free, 1 = Pro (center), 2 = Premium
+  const [mobileIndex, setMobileIndex] = useState<number>(1);
+  const touchStartX = useRef<number | null>(null);
 
-  // On mobile the cards are a horizontal snap-scroll; start it centered on the
-  // Pro card (the middle one) to match the desktop "middle first" emphasis.
-  const mobileScrollRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = mobileScrollRef.current;
-    if (!el || el.clientWidth === 0) return; // hidden on md+ → skip
-    const proCard = el.children[1] as HTMLElement | undefined;
-    if (!proCard) return;
-    const containerRect = el.getBoundingClientRect();
-    const cardRect = proCard.getBoundingClientRect();
-    el.scrollLeft += (cardRect.left - containerRect.left) - (el.clientWidth - cardRect.width) / 2;
-  }, [locale]);
+  const stepMobile = (dir: 1 | -1) => {
+    setMobileIndex((prev) => (prev + dir + 3) % 3);
+  };
 
   const plans = [
     {
@@ -291,7 +285,7 @@ export function PricingSection() {
   // every card lands at the same height.
   const FEATURE_CAP = plans.find(p => p.key === "pro")!.features.length;
 
-  const renderPlanCardBody = (plan: (typeof plans)[number]) => {
+  const renderPlanCardBody = (plan: (typeof plans)[number], compact = false) => {
     const overflow = plan.features.length > FEATURE_CAP;
     const visibleFeatures = overflow
       ? plan.features.slice(0, FEATURE_CAP - 1)
@@ -299,7 +293,9 @@ export function PricingSection() {
 
     return (
     <div
-      className={`relative rounded-3xl px-7 pb-7 pt-10 flex flex-col h-full ${
+      className={`relative rounded-3xl flex flex-col h-full ${
+        compact ? "px-4 pb-4 pt-7" : "px-7 pb-7 pt-10"
+      } ${
         plan.variant === "pro"
           ? "bg-white border-2 border-green shadow-[0_10px_48px_rgba(58,170,106,0.22)]"
           : plan.variant === "premium"
@@ -351,7 +347,9 @@ export function PricingSection() {
 
       {/* Top circle icon badge */}
       <div
-        className={`absolute -top-5 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full flex items-center justify-center z-10 ${
+        className={`absolute left-1/2 -translate-x-1/2 rounded-full flex items-center justify-center z-10 ${
+          compact ? "-top-4 w-8 h-8" : "-top-5 w-10 h-10"
+        } ${
           plan.variant === "pro"
             ? "bg-green shadow-[0_4px_16px_rgba(58,170,106,0.55)]"
             : plan.variant === "premium"
@@ -359,9 +357,9 @@ export function PricingSection() {
             : "bg-white border border-gray-200 shadow-[0_2px_10px_rgba(0,0,0,0.09)]"
         }`}
       >
-        {plan.variant === "pro"     && <Zap      size={17} className="text-white"    strokeWidth={2.5} />}
-        {plan.variant === "premium" && <Crown    size={17} className="text-white"    strokeWidth={2.5} />}
-        {plan.variant === "free"    && <BookOpen size={16} className="text-gray-400" strokeWidth={2}   />}
+        {plan.variant === "pro"     && <Layers      size={compact ? 14 : 17} className="text-white"    strokeWidth={2.2} />}
+        {plan.variant === "premium" && <ShieldCheck size={compact ? 14 : 17} className="text-white"    strokeWidth={2.2} />}
+        {plan.variant === "free"    && <Compass     size={compact ? 13 : 16} className="text-gray-500" strokeWidth={2}   />}
       </div>
 
       {/* Hanging side badge */}
@@ -387,9 +385,9 @@ export function PricingSection() {
       )}
 
       {/* Plan info */}
-      <div className="mb-5 mt-1">
+      <div className={compact ? "mb-3 mt-0.5" : "mb-5 mt-1"}>
         <div
-          className={`text-[11px] font-bold uppercase tracking-widest mb-2 ${
+          className={`text-[11px] font-bold uppercase tracking-widest ${compact ? "mb-1" : "mb-2"} ${
             plan.variant === "premium" ? "text-white/40" : "text-gray-400"
           }`}
         >
@@ -404,7 +402,7 @@ export function PricingSection() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               style={{ display: "inline-block" }}
-              className={`text-[44px] font-bold leading-none tracking-tight ${
+              className={`${compact ? "text-[32px]" : "text-[44px]"} font-bold leading-none tracking-tight ${
                 plan.variant === "premium" ? "text-white" : "text-dark"
               }`}
             >
@@ -415,7 +413,7 @@ export function PricingSection() {
             key={plan.priceSuffix}
             initial={false}
             animate={{ opacity: 1 }}
-            className={`text-sm ml-1 ${
+            className={`${compact ? "text-xs" : "text-sm"} ml-1 ${
               plan.variant === "premium" ? "text-white/50" : "text-gray-400"
             }`}
           >
@@ -423,7 +421,7 @@ export function PricingSection() {
           </motion.span>
         </div>
         <p
-          className={`text-xs mt-2.5 leading-relaxed ${
+          className={`${compact ? "text-[11px] mt-1.5 line-clamp-2" : "text-xs mt-2.5"} leading-relaxed ${
             plan.variant === "premium" ? "text-white/50" : "text-gray-500"
           }`}
         >
@@ -432,11 +430,11 @@ export function PricingSection() {
       </div>
 
       {/* Features */}
-      <ul className="space-y-2.5 mb-4 flex-1">
+      <ul className={`${compact ? "space-y-1.5 mb-3" : "space-y-2.5 mb-4"} flex-1`}>
         {visibleFeatures.map((f, fi) => (
-          <li key={`${plan.key}-${fi}`} className="flex items-start gap-2.5 text-sm">
+          <li key={`${plan.key}-${fi}`} className={`flex items-start gap-2 ${compact ? "text-[12px]" : "text-sm"}`}>
             <Check
-              size={14}
+              size={compact ? 12 : 14}
               className={`mt-0.5 flex-shrink-0 ${
                 plan.variant === "premium" || plan.variant === "pro"
                   ? "text-green"
@@ -450,7 +448,7 @@ export function PricingSection() {
           </li>
         ))}
         {overflow && (
-          <li key={`${plan.key}-more`} className="flex items-start gap-2.5 text-sm">
+          <li key={`${plan.key}-more`} className={`flex items-start gap-2 ${compact ? "text-[12px]" : "text-sm"}`}>
             <span className="mt-0.5 flex-shrink-0 w-3.5" aria-hidden />
             <span className={`italic ${plan.variant === "premium" ? "text-white/45" : "text-gray-400"}`}>
               {t("and_more")}
@@ -461,17 +459,15 @@ export function PricingSection() {
 
       {/* AI chip */}
       <div
-        className={`mb-5 flex items-center gap-2 px-3 py-2 rounded-xl ${
+        className={`${compact ? "mb-3 px-2.5 py-1.5" : "mb-5 px-3 py-2"} flex items-center gap-2 rounded-xl ${
           plan.variant === "premium"
             ? "bg-white/10 border border-white/10"
-            : "bg-violet-50 border border-violet-100"
+            : "bg-green/10 border border-green/15"
         }`}
       >
-        <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5 flex-shrink-0">
-          <path d="M12 2l2.4 7.2H22l-6.2 4.5 2.4 7.2L12 16.5l-6.2 4.4 2.4-7.2L2 9.2h7.6z" fill="#8b5cf6"/>
-        </svg>
-        <span className={`text-xs font-semibold ${
-          plan.variant === "premium" ? "text-violet-300" : "text-violet-600"
+        <span className="w-2 h-2 rounded-full bg-green flex-shrink-0" />
+        <span className={`${compact ? "text-[11px]" : "text-xs"} font-semibold ${
+          plan.variant === "premium" ? "text-emerald-300" : "text-green-deep"
         }`}>
           {plan.aiLabel}
         </span>
@@ -482,14 +478,14 @@ export function PricingSection() {
         {plan.key === "free" ? (
           <Link
             href="/courses"
-            className="block text-center py-3.5 px-6 rounded-2xl font-semibold text-sm border border-gray-200 text-gray-600 hover:border-green hover:text-green transition-colors"
+            className={`block text-center ${compact ? "py-2.5 px-4 text-[13px]" : "py-3.5 px-6 text-sm"} rounded-2xl font-semibold border border-gray-200 text-gray-600 hover:border-green hover:text-green transition-colors`}
           >
             {plan.cta}
           </Link>
         ) : (
           <button
             onClick={() => setActivePlan(plan.key as PaidPlan)}
-            className={`w-full py-3.5 px-6 rounded-2xl font-semibold text-sm transition-all active:scale-[0.98] ${
+            className={`w-full ${compact ? "py-2.5 px-4 text-[13px]" : "py-3.5 px-6 text-sm"} rounded-2xl font-semibold transition-all active:scale-[0.98] ${
               plan.variant === "pro"
                 ? "bg-green text-white hover:bg-green/90 shadow-[0_4px_20px_rgba(58,170,106,0.35)]"
                 : "bg-white text-dark hover:bg-white/90 shadow-[0_4px_20px_rgba(0,0,0,0.12)]"
@@ -509,7 +505,7 @@ export function PricingSection() {
 
         {/* Section heading */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[12px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.12)] mb-5">
+          <div className="pill-breathe inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[12px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.12)] mb-5">
             <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
             {pt("kicker")}
           </div>
@@ -570,7 +566,7 @@ export function PricingSection() {
                   transition={{ duration: 0.2 }}
                   className="inline-flex items-center gap-1.5 text-[11px] font-bold text-green"
                 >
-                  <Zap size={11} className="text-green flex-shrink-0" strokeWidth={2.5} fill="currentColor" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-green flex-shrink-0" />
                   {pt("save_badge")}
                 </motion.span>
               )}
@@ -598,42 +594,95 @@ export function PricingSection() {
           })}
         </div>
 
-        {/* Plan cards — mobile horizontal scroll (<md) */}
-        <div className="md:hidden py-8">
+        {/* Plan cards — mobile circular arc carousel (<md) */}
+        <div className="md:hidden py-4 -mx-[clamp(20px,6vw,80px)] overflow-hidden">
           <div
-            ref={mobileScrollRef}
-            className="flex overflow-x-auto snap-x snap-mandatory px-[7.5%] pt-6 pb-4 [&::-webkit-scrollbar]:hidden"
-            style={{
-              scrollbarWidth: "none",
-              msOverflowStyle: "none",
-              WebkitOverflowScrolling: "touch",
+            className="relative h-[465px] flex items-center justify-center touch-pan-y select-none"
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0].clientX;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const delta = e.changedTouches[0].clientX - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(delta) < 32) return;
+              const swipeNext = isRTL ? delta > 0 : delta < 0;
+              stepMobile(swipeNext ? 1 : -1);
             }}
           >
-            {plans.map((plan) => (
-              <div
-                key={`${plan.key}-${locale}-m`}
-                className="flex-none w-[85%] px-2 snap-center"
-              >
-                {renderPlanCardBody(plan)}
-              </div>
-            ))}
+            {plans.map((plan, i) => {
+              // Circular signed offset: -1 (left), 0 (active center), +1 (right)
+              let diff = (i - mobileIndex + 3) % 3;
+              if (diff === 2) diff = -1;
+              const isActive = diff === 0;
+              const dirSign = isRTL ? -1 : 1;
+
+              return (
+                <motion.div
+                  key={`${plan.key}-${locale}-m`}
+                  className="absolute w-[65%] max-w-[255px]"
+                  initial={false}
+                  animate={{
+                    x: `${diff * 76 * dirSign}%`,
+                    y: isActive ? 0 : 22,
+                    scale: isActive ? 1 : 0.8,
+                    rotate: diff * 7 * dirSign,
+                    opacity: isActive ? 1 : 0.72,
+                    zIndex: isActive ? 20 : 10,
+                  }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 240,
+                    damping: 25,
+                    mass: 0.9,
+                  }}
+                  onClick={() => {
+                    if (!isActive) setMobileIndex(i);
+                  }}
+                >
+                  <div className={isActive ? "" : "pointer-events-none"}>
+                    {renderPlanCardBody(plan, true)}
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
 
-          {/* Swipe hint — pill breathes symmetrically from both sides (width loops 3× ↔ 2.5× its height) */}
-          <div className="flex justify-center mt-6">
-            <motion.div
-              aria-hidden
-              className="flex items-center justify-end px-2.5 rounded-full bg-transparent border-[1.5px] border-green/70 shadow-[0_2px_10px_rgba(58,170,106,0.12)]"
-              style={{ height: 22 }}
-              animate={{ width: [55, 66, 55] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+          {/* Circular indicator dots + swipe hint */}
+          <div className="flex flex-col items-center gap-3 mt-2">
+            <div className="flex items-center justify-center gap-2">
+              {plans.map((plan, i) => (
+                <button
+                  key={plan.key}
+                  type="button"
+                  aria-label={plan.name}
+                  onClick={() => setMobileIndex(i)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    mobileIndex === i ? "w-7 bg-green" : "w-2 bg-green/25"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label="Next plan"
+              onClick={() => stepMobile(1)}
+              className="flex items-center justify-center"
             >
-              <ArrowRight
-                size={16}
-                strokeWidth={2.75}
-                className={`text-green ${isRTL ? "rotate-180" : ""}`}
-              />
-            </motion.div>
+              <motion.div
+                aria-hidden
+                className="flex items-center justify-end px-2.5 rounded-full bg-transparent border-[1.5px] border-green/70 shadow-[0_2px_10px_rgba(58,170,106,0.12)]"
+                style={{ height: 22 }}
+                animate={{ width: [55, 66, 55] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <ArrowRight
+                  size={16}
+                  strokeWidth={2.75}
+                  className={`text-green ${isRTL ? "rotate-180" : ""}`}
+                />
+              </motion.div>
+            </button>
           </div>
         </div>
       </div>

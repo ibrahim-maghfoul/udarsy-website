@@ -1086,7 +1086,11 @@
         "card3_title": "Suivez vos progrès",
         "card3_desc": "Séries, jalons et indicateurs clairs",
         "card4_title": "Communauté de confiance",
-        "card4_desc": "Enseignants vérifiés, pairs et mentors"
+        "card4_desc": "Enseignants vérifiés, pairs et mentors",
+        "card1_cta": "Voir les cours",
+        "card2_cta": "Essayer l'IA",
+        "card3_cta": "Voir mes progrès",
+        "card4_cta": "Rejoindre"
     },
     "CookieBanner": {
         "title": "Nous utilisons des cookies",
@@ -1189,8 +1193,9 @@
     "LabHero": {
         "headline_1": "Apprendre",
         "headline_2": "Mieux",
+        "headline_2_words": ["Mieux", "Plus vite", "Plus loin", "Plus clair", "Plus fort"],
         "headline_3": "Ensemble",
-        "lead": "Plateforme d'apprentissage propulsée par l'IA pour les élèves marocains. Cours structurés, progression personnalisée et préparation complète au BAC.",
+        "lead": "Cours gratuits, exercices corrigés et examens nationaux conformes au programme marocain — du primaire au Baccalauréat.",
         "cta": "Commencer à apprendre",
         "cards": {
             "anglais": "Anglais",

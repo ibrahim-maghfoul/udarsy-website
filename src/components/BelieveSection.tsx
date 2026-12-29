@@ -61,7 +61,7 @@ export function BelieveSection() {
                 initial={{ opacity: 0, y: -8 }}
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="relative z-10 self-center mt-2 mb-8 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/40 bg-white/20 text-[13px] font-semibold text-dark/80 shadow-[0_0_12px_rgba(58,170,106,0.15)] whitespace-nowrap"
+                className="pill-breathe relative z-10 self-center mt-2 mb-8 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/40 bg-white/20 text-[13px] font-semibold text-dark/80 shadow-[0_0_12px_rgba(58,170,106,0.15)] whitespace-nowrap"
             >
                 <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
                 {t('kicker')}

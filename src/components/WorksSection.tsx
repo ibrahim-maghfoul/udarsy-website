@@ -112,7 +112,7 @@ export function WorksSection() {
 
             <div className="max-w-[780px] w-full relative z-2" dir={isRTL ? 'rtl' : 'ltr'}>
                 <div className="mb-8">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[12px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.15)]">
+                    <div className="pill-breathe inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[12px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.15)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
                         {t('kicker')}
                     </div>

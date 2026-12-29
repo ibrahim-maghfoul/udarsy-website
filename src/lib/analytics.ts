@@ -52,6 +52,7 @@ export function trackPageView(params: PageViewParams): void {
 export type AnalyticsEventName =
   // Auth
   | 'login'
+  | 'sign_up_start'
   | 'sign_up'
   | 'logout'
   // Content engagement
