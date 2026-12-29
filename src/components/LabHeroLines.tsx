@@ -91,25 +91,35 @@ export function LabHeroLines() {
     const spawnLine = (l: SoloLine, nowMs: number, delayMs: number) => {
       const w = cw || 1200;
       const h = ch || 750;
-      const edge = Math.random();
+      const isMobile = w < 768;
 
-      if (edge < 0.44) {
-        l.x = -12;
-        l.y = h * (0.08 + Math.random() * 0.84);
-      } else if (edge < 0.88) {
-        l.x = w + 12;
-        l.y = h * (0.08 + Math.random() * 0.84);
-      } else if (edge < 0.94) {
-        l.x = w * (0.15 + Math.random() * 0.7);
-        l.y = -12;
-      } else {
-        l.x = w * (0.15 + Math.random() * 0.7);
+      if (isMobile) {
+        // Mobile: 3 lines rising from the bottom
+        l.x = w * (0.2 + Math.random() * 0.6);
         l.y = h + 12;
-      }
+        const targetX = w * (0.25 + Math.random() * 0.5);
+        const targetY = h * (0.22 + Math.random() * 0.32);
+        l.angle = Math.atan2(targetY - l.y, targetX - l.x) + (Math.random() - 0.5) * 0.25;
+      } else {
+        const edge = Math.random();
+        if (edge < 0.44) {
+          l.x = -12;
+          l.y = h * (0.08 + Math.random() * 0.84);
+        } else if (edge < 0.88) {
+          l.x = w + 12;
+          l.y = h * (0.08 + Math.random() * 0.84);
+        } else if (edge < 0.94) {
+          l.x = w * (0.15 + Math.random() * 0.7);
+          l.y = -12;
+        } else {
+          l.x = w * (0.15 + Math.random() * 0.7);
+          l.y = h + 12;
+        }
 
-      const targetX = w * (0.35 + Math.random() * 0.30);
-      const targetY = h * (0.25 + Math.random() * 0.50);
-      l.angle = Math.atan2(targetY - l.y, targetX - l.x) + (Math.random() - 0.5) * 0.35;
+        const targetX = w * (0.35 + Math.random() * 0.30);
+        const targetY = h * (0.25 + Math.random() * 0.50);
+        l.angle = Math.atan2(targetY - l.y, targetX - l.x) + (Math.random() - 0.5) * 0.35;
+      }
 
       l.speed = 220 + Math.random() * 140;
       l.turnAmp = 0.35 + Math.random() * 0.55;
@@ -175,7 +185,8 @@ export function LabHeroLines() {
 
       ctx.clearRect(0, 0, cw, ch);
 
-      for (let idx = 0; idx < LINE_COUNT; idx++) {
+      const activeCount = cw < 768 ? 3 : LINE_COUNT;
+      for (let idx = 0; idx < activeCount; idx++) {
         const l = lines[idx];
         const elapsed = now - l.startTime;
         if (elapsed < 0) continue;
@@ -213,7 +224,8 @@ export function LabHeroLines() {
           const tdx = convergeTarget.x - l.x;
           const tdy = convergeTarget.y - l.y;
           const dist = Math.hypot(tdx, tdy);
-          if (dist <= 22) {
+          const stepDist = Math.min(dist, l.speed * dt);
+          if (dist <= 28 || stepDist >= dist) {
             l.x = convergeTarget.x;
             l.y = convergeTarget.y;
             l.converged = true;
@@ -223,8 +235,7 @@ export function LabHeroLines() {
 
           const targetAngle = Math.atan2(tdy, tdx);
           const diff = normalizeAngle(targetAngle - l.angle);
-          l.angle += diff * Math.min(1, 10 * dt);
-          const stepDist = Math.min(dist, l.speed * dt);
+          l.angle += diff * Math.min(1, 28 * dt);
           l.x += Math.cos(l.angle) * stepDist;
           l.y += Math.sin(l.angle) * stepDist;
         } else {

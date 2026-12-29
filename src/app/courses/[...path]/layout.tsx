@@ -160,7 +160,7 @@ async function buildCurriculumSchemas(segments: string[]): Promise<object[]> {
         hasPart: (lessons ?? []).map((l) => ({
           "@type": "Course",
           name: l.title,
-          url: `${SITE_URL}/lesson/${l._id}`,
+          url: `${SITE_URL}${chainCanonical({ ...chain, lesson: l })}`,
         })),
       });
     } else if (kind === "lesson" && chain.lesson) {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Facebook, Twitter, Instagram, Youtube, Send, Loader2, CheckCircle, Globe } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { UdarsyLogo } from "./UdarsyLogo";
 import api from "@/lib/api";
 
@@ -11,6 +12,12 @@ import { SOCIALS } from "@/lib/constants";
 
 export function Footer() {
     const t = useTranslations('Footer');
+    const pathname = usePathname();
+    const hideOnMobileAuth =
+        pathname === '/login' ||
+        pathname === '/signup' ||
+        pathname === '/forgot-password' ||
+        pathname === '/reset-password';
     const [email, setEmail] = useState("");
     const [subStatus, setSubStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
@@ -29,7 +36,7 @@ export function Footer() {
     };
 
     return (
-        <footer className="bg-dark text-white/70 py-16 px-[clamp(24px,6vw,80px)] pb-32 md:pb-16 relative overflow-hidden">
+        <footer className={`${hideOnMobileAuth ? 'hidden md:block ' : ''}bg-dark text-white/70 py-16 px-[clamp(24px,6vw,80px)] pb-32 md:pb-16 relative overflow-hidden`}>
             {/* Lines Texture Overlay */}
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
                 style={{

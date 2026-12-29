@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { extractObjectId } from '@/lib/slug';
 import Image from 'next/image';
 import Link from 'next/link';
 import api from '@/lib/api';
@@ -61,7 +62,7 @@ interface RatingsData {
 
 export default function InstructorProfilePage() {
     const params = useParams();
-    const instructorId = params.id as string;
+    const instructorId = extractObjectId(params.id as string);
     const { user } = useAuth();
     const router = useRouter();
 

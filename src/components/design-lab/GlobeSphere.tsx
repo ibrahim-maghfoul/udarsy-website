@@ -63,11 +63,11 @@ function newArc(now: number): Arc {
 }
 
 // Pre-bake static sphere layers — called once per resize, blitted every frame
-function bakeBase(W: number, H: number, cx: number, cy: number, r: number): HTMLCanvasElement {
+function bakeBase(W: number, H: number, cx: number, cy: number, r: number, dpr: number): HTMLCanvasElement {
   const off = document.createElement("canvas");
-  off.width = Math.round(W * 1.5); off.height = Math.round(H * 1.5);
+  off.width = Math.round(W * dpr); off.height = Math.round(H * dpr);
   const c = off.getContext("2d")!;
-  c.setTransform(1.5, 0, 0, 1.5, 0, 0);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   // Sphere fill with offset light source
   const g = c.createRadialGradient(cx - r*0.22, cy - r*0.28, r*0.04, cx, cy, r);
@@ -115,9 +115,9 @@ export function GlobeSphere({
     const arcs: Arc[] = [];
     let base: HTMLCanvasElement | null = null, bKey = "";
 
-    // Separate timers: sphere rotation throttled to 22fps, arcs at full 60fps
-    let lastSphere = 0;
-    const SPHERE_MS = 1000 / 22;
+    // Throttle full canvas draw to 30fps for smooth, low-CPU rendering
+    let lastDraw = 0;
+    const DRAW_MS = 1000 / 30;
 
     const resize = () => {
       const rc = wrap.getBoundingClientRect();
@@ -136,14 +136,15 @@ export function GlobeSphere({
 
     const t0 = performance.now();
 
-    // Cache projected dot positions — recomputed only when sphere updates (22fps)
-    let cachedDots: { sx: number; sy: number; z: number }[] = [];
-    let cachedCities: { sx: number; sy: number; z: number }[] = [];
-    let cachedRot = -9999;
+    // Pre-allocate projected dot arrays to avoid per-frame GC allocations
+    const cachedDots = DOTS.map(() => ({ sx: 0, sy: 0, z: 0 }));
+    const cachedCities = CITIES.map(() => ({ sx: 0, sy: 0, z: 0 }));
 
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
       if (!visible || document.hidden) return;
+      if (now - lastDraw < DRAW_MS) return;
+      lastDraw = now;
 
       const t   = (now - t0) / 1000;
       const r   = Math.min(W * radiusFrac, H * 0.88);
@@ -152,15 +153,23 @@ export function GlobeSphere({
       const rot = (t * 1.8) % 360;
 
       const key = `${Math.round(r)}`;
-      if (!base || bKey !== key) { base = bakeBase(W, H, cx, cy, r); bKey = key; }
+      if (!base || bKey !== key) { base = bakeBase(W, H, cx, cy, r, dpr); bKey = key; }
 
-      // ── Sphere dots: throttled to 22fps (imperceptible at slow rotation) ──
-      const redrawSphere = now - lastSphere >= SPHERE_MS;
-      if (redrawSphere) {
-        lastSphere = now;
-        cachedRot = rot;
-        cachedDots   = DOTS.map(([lon, lat]) => proj(lon, lat, rot, cx, cy, r));
-        cachedCities = CITIES.map(([lon, lat]) => proj(lon, lat, rot, cx, cy, r));
+      for (let i = 0; i < DOTS.length; i++) {
+        const [lon, lat] = DOTS[i];
+        const λ = (lon - rot) * DEG, φ = lat * DEG;
+        const cφ = Math.cos(φ), sφ = Math.sin(φ), cλ = Math.cos(λ);
+        cachedDots[i].sx = cx + r * cφ * Math.sin(λ);
+        cachedDots[i].sy = cy - r * (sφ * TC - cφ * cλ * TS);
+        cachedDots[i].z  =        sφ * TS + cφ * cλ * TC;
+      }
+      for (let i = 0; i < CITIES.length; i++) {
+        const [lon, lat] = CITIES[i];
+        const λ = (lon - rot) * DEG, φ = lat * DEG;
+        const cφ = Math.cos(φ), sφ = Math.sin(φ), cλ = Math.cos(λ);
+        cachedCities[i].sx = cx + r * cφ * Math.sin(λ);
+        cachedCities[i].sy = cy - r * (sφ * TC - cφ * cλ * TS);
+        cachedCities[i].z  =        sφ * TS + cφ * cλ * TC;
       }
 
       ctx.clearRect(0, 0, W, H);

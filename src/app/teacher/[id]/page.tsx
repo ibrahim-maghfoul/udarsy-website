@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { serverFetch } from "@/lib/serverFetch";
+import { extractObjectId, namedIdSlug } from "@/lib/slug";
 import TeacherPageClient from "./TeacherPageClient";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
@@ -10,7 +11,8 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const teacher = await serverFetch<any>(`/teacher/profiles/${id}`, { revalidate: 3600 });
+  const objectId = extractObjectId(id);
+  const teacher = await serverFetch<any>(`/teacher/profiles/${objectId}`, { revalidate: 3600 });
 
   if (!teacher) return { title: "Teacher | Udarsy" };
 
@@ -19,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = teacher.bio?.slice(0, 160) || `${name} — ${teacher.specialist || "Enseignant"} sur Udarsy.`;
   const rawPhoto = teacher.photoURL || teacher.userId?.photoURL;
   const image = rawPhoto?.startsWith("http") ? rawPhoto : `${SITE_URL}/og-image.png`;
-  const url = `${SITE_URL}/teacher/${id}`;
+  const url = `${SITE_URL}/teacher/${encodeURIComponent(namedIdSlug(name, objectId))}`;
 
   return {
     title,

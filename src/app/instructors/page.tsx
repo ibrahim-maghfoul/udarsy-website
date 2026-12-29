@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { namedIdSlug } from '@/lib/slug';
 import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -98,7 +99,7 @@ export default function InstructorsPage() {
                                 transition={{ delay: i * 0.05, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                                 style={{ willChange: 'transform' }}
                             >
-                                <Link href={`/instructor/${instructor._id}`} className="group block">
+                                <Link href={`/instructor/${namedIdSlug(instructor.displayName, instructor._id)}`} className="group block">
                                     <div
                                         className="relative bg-white rounded-[18px] overflow-hidden flex flex-col transition-all duration-[280ms] cubic-bezier-spring"
                                         style={{

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { serverFetch } from "@/lib/serverFetch";
+import { extractObjectId, namedIdSlug } from "@/lib/slug";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
@@ -16,7 +17,7 @@ type InstructorPayload = {
 };
 
 async function fetchInstructor(id: string): Promise<InstructorPayload | null> {
-  const data = (await serverFetch<Record<string, unknown>>(`/instructor/${id}`, { revalidate: 3600 })) ?? null;
+  const data = (await serverFetch<Record<string, unknown>>(`/instructor/${extractObjectId(id)}`, { revalidate: 3600 })) ?? null;
   if (!data) return null;
   const block = (data.instructor || data) as Record<string, unknown>;
   return block as InstructorPayload;

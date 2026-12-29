@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { extractObjectId } from '@/lib/slug';
 import Image from 'next/image';
 import Link from 'next/link';
 import api from '@/lib/api';
@@ -70,7 +71,7 @@ interface TeacherProfileData {
 
 export default function TeacherPageClient() {
     const params = useParams();
-    const teacherId = params.id as string;
+    const teacherId = extractObjectId(params.id as string);
     const { user, getPhotoURL } = useAuth();
     const router = useRouter();
 

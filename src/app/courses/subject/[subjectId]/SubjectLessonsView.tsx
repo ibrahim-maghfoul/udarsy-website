@@ -156,7 +156,7 @@ export function SubjectLessonsView({ subjectId: subjectIdProp, chain, initialTit
                 </div>
             </header>
 
-            <main className="max-w-6xl mx-auto pt-4 md:pt-10 pb-[120px] md:pb-32 px-4 md:px-6">
+            <main className="max-w-6xl mx-auto pt-4 md:pt-10 pb-36 md:pb-36 px-4 md:px-6">
 
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" dir={isAr ? "rtl" : undefined}>

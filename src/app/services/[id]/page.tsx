@@ -10,8 +10,10 @@ import {
   BookOpen,
 } from "lucide-react";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { serverFetch } from "@/lib/serverFetch";
+import { isObjectId, serviceSlug } from "@/lib/slug";
 
 function getIcon(iconName: string) {
   switch (iconName) {
@@ -157,12 +159,23 @@ export default async function ServiceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  let decoded = id;
+  try { decoded = decodeURIComponent(id); } catch {}
   const [locale, services] = await Promise.all([
     getLocale(),
     serverFetch<any[]>('/data/school-services', { revalidate: 3600 }),
   ]);
   const isAr = locale === "ar";
-  const service = Array.isArray(services) ? services.find((s) => s._id === id) : null;
+  const service = Array.isArray(services)
+    ? services.find((s) => s._id === decoded || s.slug === decoded || serviceSlug(s) === decoded)
+    : null;
+
+  if (service && isObjectId(decoded)) {
+    const targetSlug = serviceSlug(service);
+    if (targetSlug !== decoded) {
+      permanentRedirect(`/services/${encodeURIComponent(targetSlug)}`);
+    }
+  }
 
   if (!service) {
     return (

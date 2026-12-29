@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useCallback, memo } from "react";
 import { useTranslations } from "next-intl";
+import { HeroLiteraryWord } from "@/components/HeroLiteraryWord";
+import "@/components/LabHero.css";
 import {
   BarChart2, MessageSquare, Headphones, BookOpen, Star, Video,
   CloudOff, Users, Compass, Zap, Shield, Globe, TrendingUp,
@@ -184,9 +186,8 @@ function ensureKeyframes() {
   const s = document.createElement("style");
   s.id = PF_STYLE_ID;
   s.textContent = `
-    @keyframes pfDraw  { from{stroke-dashoffset:1500} to{stroke-dashoffset:0} }
-    @keyframes pfPulse { 0%,100%{opacity:.45} 50%{opacity:1} }
-    @keyframes pfGlow  { 0%,100%{opacity:.30} 50%{opacity:.70} }
+    @keyframes pfDraw { from{stroke-dashoffset:1500} to{stroke-dashoffset:0} }
+    @keyframes pfFadeIn { from{opacity:0} to{opacity:0.85} }
   `;
   document.head.appendChild(s);
 }
@@ -200,7 +201,8 @@ function SpiderCircuit({ active }: { active: boolean }) {
       aria-hidden="true"
       className="hidden md:block"
       style={{
-        position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none", zIndex:0
+        position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 0,
+        opacity: active ? 1 : 0, transition: "opacity 0.35s ease",
       }}
       viewBox="0 0 1440 800"
       preserveAspectRatio="xMidYMid slice"
@@ -209,28 +211,31 @@ function SpiderCircuit({ active }: { active: boolean }) {
         {CIRCUIT_LINES.map((d, i) => <path key={`d${i}`} id={`${uid}L${i}`} d={d} />)}
       </defs>
 
-      {active && <>
-        {/* Base lines: draw in once (pfDraw), then glow pulse on opacity only (GPU-composited) */}
-        {CIRCUIT_LINES.map((_, i) => {
-          const dc = i * 0.05;
-          const dg = dc + 3.2; // glow starts after draw completes
-          return (
-            <use key={`L${i}`} href={`#${uid}L${i}`} fill="none"
-              stroke="rgba(0,215,105,0.50)" strokeWidth="1.5"
-              style={{
-                strokeDasharray: 1500, strokeDashoffset: 1500,
-                animation: `pfDraw 3s ease-out ${dc}s forwards, pfGlow 3.5s ease-in-out ${dg}s infinite`,
-              }} />
-          );
-        })}
-        {/* Nodes: opacity pulse only — already GPU-composited */}
-        {CIRCUIT_NODES.map((n, i) => (
-          <circle key={`n${i}`} cx={n.cx} cy={n.cy}
-            r={i === 0 ? n.r * 1.4 : n.r}
-            fill={i === 0 ? "rgba(0,240,130,0.85)" : "rgba(0,220,120,0.65)"}
-            style={{ animation:`pfPulse 2.4s ease-in-out ${i*0.14+2}s infinite` }} />
-        ))}
-      </>}
+      {CIRCUIT_LINES.map((_, i) => {
+        const dc = i * 0.04;
+        return (
+          <use key={`L${i}`} href={`#${uid}L${i}`} fill="none"
+            stroke="rgba(0,215,105,0.52)" strokeWidth="1.5"
+            style={{
+              strokeDasharray: 1500,
+              strokeDashoffset: active ? 0 : 1500,
+              transition: active
+                ? `stroke-dashoffset 1.2s cubic-bezier(0.22,1,0.36,1) ${dc}s`
+                : "stroke-dashoffset 0.35s ease",
+            }} />
+        );
+      })}
+      {CIRCUIT_NODES.map((n, i) => (
+        <circle key={`n${i}`} cx={n.cx} cy={n.cy}
+          r={i === 0 ? n.r * 1.4 : n.r}
+          fill={i === 0 ? "rgba(0,240,130,0.85)" : "rgba(0,220,120,0.65)"}
+          style={{
+            opacity: active ? 0.85 : 0,
+            transition: active
+              ? `opacity 0.4s ease ${i * 0.05 + 0.25}s`
+              : "opacity 0.25s ease",
+          }} />
+      ))}
     </svg>
   );
 }
@@ -303,7 +308,8 @@ function CenterCard({ card, isExpanded, started, onClick }: { card: CardDef; isE
 // Shared constant base style — avoids creating a new object per Card per render
 const FACE_BASE: React.CSSProperties = {
   position: "absolute", inset: 0, borderRadius: 13,
-  backfaceVisibility: "hidden", transition: "0.5s cubic-bezier(0.645,0.045,0.355,1)",
+  backfaceVisibility: "hidden",
+  WebkitBackfaceVisibility: "hidden",
   overflow: "hidden", display: "flex", flexDirection: "column",
   alignItems: "center", justifyContent: "center", textAlign: "center", padding: 10,
 };
@@ -316,11 +322,13 @@ const Card = memo(function Card({ card, isFlipped, isRevealed, isExpanded, onCli
   const isOuter = card.ring === 2;
   const slide = OUTER_SLIDE[card.id];
 
-  const frontStyle = isFlipped
-    ? card.flip === "v" ? { opacity: 0, transform: "translateY(50%) rotateX(90deg)" } : { opacity: 0, transform: "translateX(50%) rotateY(90deg)" }
-    : {};
-  const backRest = card.flip === "v" ? { transform: "translateY(-50%) rotateX(90deg)", opacity: 0 } : { transform: "translateX(-50%) rotateY(-90deg)", opacity: 0 };
-  const backActive = isFlipped ? { transform: "translateY(0) rotateX(0) translateX(0) rotateY(0)", opacity: 1 } : {};
+  const flipAxis = card.flip === "v" ? "rotateX" : "rotateY";
+  const cubeDepth = 28;
+  const frontTransform = `translateZ(${cubeDepth}px)`;
+  const backTransform = card.flip === "v"
+    ? `rotateX(-90deg) translateZ(${cubeDepth}px)`
+    : `rotateY(90deg) translateZ(${cubeDepth}px)`;
+  const flippedRotate = card.flip === "v" ? "rotateX(90deg)" : "rotateY(-90deg)";
 
   const wrapperStyle: React.CSSProperties = isOuter
     ? {
@@ -329,46 +337,69 @@ const Card = memo(function Card({ card, isFlipped, isRevealed, isExpanded, onCli
       opacity: isRevealed ? 1 : 0,
       transform: isRevealed ? slide.visible : slide.hidden,
       pointerEvents: isRevealed ? "all" : "none",
-      transition: "transform 0.65s cubic-bezier(0.34,1.18,0.64,1), opacity 0.4s ease",
+      transition: "transform 0.55s cubic-bezier(0.22,1,0.36,1), opacity 0.35s ease",
+      willChange: "transform, opacity",
+      perspective: "800px",
       position: "relative",
       cursor: "pointer",
     }
     : {
       gridColumn: card.gridColumn,
       gridRow: card.gridRow,
+      perspective: "800px",
       position: "relative",
       cursor: "pointer",
     };
 
   const innerScale: React.CSSProperties = card.ring === 1
-    ? { width: "100%", height: "100%", transform: isExpanded ? "scale(1)" : "scale(0.80)", transformOrigin: card.transformOrigin || "center", transition: "transform 0.7s cubic-bezier(0.4,0,0.2,1)" }
-    : { width: "100%", height: "100%" };
+    ? { width: "100%", height: "100%", transform: isExpanded ? "scale(1)" : "scale(0.80)", transformOrigin: card.transformOrigin || "center", transition: "transform 0.7s cubic-bezier(0.4,0,0.2,1)", transformStyle: "preserve-3d" }
+    : { width: "100%", height: "100%", transformStyle: "preserve-3d" };
 
-  const faceBase = FACE_BASE;
-  const ct = "transform 0.45s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease";
-  const frontContentStyle: React.CSSProperties = isFlipped
-    ? card.flip === "v" ? { transform: "translateY(35%)", opacity: 0, transition: ct } : { transform: "translateX(35%)", opacity: 0, transition: ct }
-    : { transform: "translateY(0) translateX(0)", opacity: 1, transition: ct };
-  const backContentStyle: React.CSSProperties = isFlipped
-    ? { transform: "translateY(0) translateX(0)", opacity: 1, transition: ct }
-    : card.flip === "v" ? { transform: "translateY(-35%)", opacity: 0, transition: ct } : { transform: "translateX(-35%)", opacity: 0, transition: ct };
+  const rotatorStyle: React.CSSProperties = {
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    transformStyle: "preserve-3d",
+    transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+    transform: isFlipped
+      ? `translateZ(-${cubeDepth}px) ${flippedRotate}`
+      : `translateZ(-${cubeDepth}px) ${flipAxis}(0deg)`,
+    willChange: "transform",
+  };
 
   return (
     <div style={wrapperStyle} onClick={onClick} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
       <div style={innerScale}>
-        <div style={{ ...faceBase, background: "#ffffff", border: "1px solid rgba(0, 158, 96, 0.35)", boxShadow: "0 2px 14px rgba(0,80,40,0.08)", zIndex: 2, ...frontStyle }}>
-          <div style={{ position: "absolute", inset: 0, opacity: 0.05, zIndex: 0, ...getTexture(card.texture, "#009E60") }} />
-          <div style={{ ...frontContentStyle, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, position: "relative", zIndex: 1 }}>
-            <card.front.Icon size={18} color="#009E60" strokeWidth={1.8} />
-            <span style={{ fontWeight: 700, fontSize: 9, color: "#003d25", lineHeight: 1.3, letterSpacing: "0.01em" }}>{t(`cards.${card.id}.front`)}</span>
+        <div style={rotatorStyle}>
+          <div style={{
+            ...FACE_BASE,
+            background: "#ffffff",
+            border: "1px solid rgba(0, 158, 96, 0.28)",
+            zIndex: isFlipped ? 1 : 2,
+            transform: frontTransform,
+            opacity: isFlipped ? 0 : 1,
+            transition: "opacity 0.3s ease",
+          }}>
+            <div style={{ position: "absolute", inset: 0, opacity: 0.05, zIndex: 0, ...getTexture(card.texture, "#009E60") }} />
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, position: "relative", zIndex: 1 }}>
+              <card.front.Icon size={18} color="#009E60" strokeWidth={1.8} />
+              <span style={{ fontWeight: 700, fontSize: 9, color: "#003d25", lineHeight: 1.3, letterSpacing: "0.01em" }}>{t(`cards.${card.id}.front`)}</span>
+            </div>
           </div>
-        </div>
-        <div style={{ ...faceBase, background: "linear-gradient(135deg,#00c471,#007a47)", zIndex: 1, ...backRest, ...backActive }}>
-          <div style={{ position: "absolute", inset: 0, opacity: 0.16, zIndex: 0, ...getTexture(card.texture, "white") }} />
-          <div style={{ ...backContentStyle, position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
-            <card.back.Icon size={18} color="#ffffff" strokeWidth={1.8} />
-            <span style={{ fontWeight: 700, fontSize: 9, color: "#fff", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_title`)}</span>
-            <span style={{ fontSize: 7.5, color: "rgba(255,255,255,0.88)", lineHeight: 1.4 }}>{t(`cards.${card.id}.back_desc`)}</span>
+          <div style={{
+            ...FACE_BASE,
+            background: "linear-gradient(135deg,#00c471,#007a47)",
+            zIndex: isFlipped ? 2 : 1,
+            transform: backTransform,
+            opacity: isFlipped ? 1 : 0,
+            transition: "opacity 0.3s ease",
+          }}>
+            <div style={{ position: "absolute", inset: 0, opacity: 0.16, zIndex: 0, ...getTexture(card.texture, "white") }} />
+            <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+              <card.back.Icon size={18} color="#ffffff" strokeWidth={1.8} />
+              <span style={{ fontWeight: 700, fontSize: 9, color: "#fff", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_title`)}</span>
+              <span style={{ fontSize: 7.5, color: "rgba(255,255,255,0.88)", lineHeight: 1.4 }}>{t(`cards.${card.id}.back_desc`)}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -383,6 +414,7 @@ export function PlatformFeatures() {
   const t = useTranslations("PlatformFeatures");
   const [started, setStarted] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [hoveringGrid, setHoveringGrid] = useState(false);
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 
@@ -452,7 +484,7 @@ export function PlatformFeatures() {
         return (c.ring === 2 ? !!revNow[c.id] : true) && !autoFl[c.id] && hoveredRef.current !== c.id;
       });
       if (pool.length > 0) {
-        const picks = pickCards(pool, Math.floor(Math.random() * Math.min(pool.length, 4)) + 1);
+        const picks = pickCards(pool, Math.floor(Math.random() * Math.min(pool.length, 2)) + 1);
         picks.forEach((pick, idx) => {
           historyRef.current = [...historyRef.current.slice(-(HISTORY_SIZE - 1)), pick.id];
           const t1 = setTimeout(() => {
@@ -463,13 +495,13 @@ export function PlatformFeatures() {
               innerTimers.delete(t2);
               autoFlipRef.current[pick.id] = false;
               setFlipped(p => ({ ...p, [pick.id]: false }));
-            }, 2600);
+            }, 2400);
             innerTimers.add(t2);
           }, idx * 90);
           innerTimers.add(t1);
         });
       }
-      timerRef.current = setTimeout(autoFlip, Math.floor(Math.random() * 900) + 1800);
+      timerRef.current = setTimeout(autoFlip, Math.floor(Math.random() * 1100) + 2800);
     }
     timerRef.current = setTimeout(autoFlip, 2000);
     return () => {
@@ -496,43 +528,48 @@ export function PlatformFeatures() {
       className="py-16 md:py-24 bg-gradient-to-b from-white to-[#f0fbf5]"
       style={{ overflow: "hidden", position: "relative" }}
     >
-      <SpiderCircuit active={started && visible} />
+      <SpiderCircuit active={visible} />
       <div className="max-w-7xl mx-auto px-6 flex flex-col items-center gap-10 md:gap-12" style={{ position: "relative", zIndex: 1 }}>
 
         {/* Header */}
-        <div className="text-center opacity-0 animate-[fadeSlideUp_0.6s_ease-out_0.1s_forwards]">
-          <div className="pill-breathe inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[13px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.15)] mb-4">
+        <div className="w-full flex flex-col items-center text-center opacity-0 animate-[fadeSlideUp_0.6s_ease-out_0.1s_forwards]">
+          <div className="pill-breathe inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full border border-green/30 bg-green/5 text-[13px] font-semibold text-green/80 shadow-[0_0_12px_rgba(58,170,106,0.15)] mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" />
             {t("kicker")}
           </div>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-[#112A46] leading-tight">
-            {t("title1")}<span className="text-[#009E60]">{t("title_highlight")}</span>
+            {t("title1")}
+            <HeroLiteraryWord
+              words={[t("title_highlight")]}
+              startDelay={0.08}
+              triggerOnView
+              className="!text-[1.06em]"
+            />
           </h2>
         </div>
 
-        {/* ── Mobile: Grid feature cards ── */}
+        {/* ── Mobile: Grid feature cards (GPU-composited) ── */}
         <div className="md:hidden w-full grid grid-cols-3 gap-2 opacity-0 animate-[fadeSlideUp_0.5s_ease-out_0.2s_forwards]">
           {ALL_CARDS.filter(c => !c.isCenter).map((card) => {
             const isFlippedMob = !!flipped[card.id];
-            const isV = card.flip === "v";
-            const CT = "transform 0.45s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease";
-            const frontOut = isV ? "translateY(40%) rotateX(90deg)" : "translateX(40%) rotateY(-90deg)";
-            const backRest = isV ? "translateY(-40%) rotateX(-90deg)" : "translateX(-40%) rotateY(90deg)";
+            const CT = "transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease";
             return (
               <div
                 key={card.id}
                 onClick={() => setFlipped(p => ({ ...p, [card.id]: !p[card.id] }))}
                 className="relative rounded-2xl cursor-pointer overflow-hidden"
-                style={{ height: 88, perspective: "600px" }}
+                style={{ height: 88, contain: "layout paint style" }}
               >
                 {/* Front face */}
                 <div style={{
                   position: "absolute", inset: 0, display: "flex", flexDirection: "column",
                   alignItems: "center", justifyContent: "center", gap: 6, padding: 10,
                   borderRadius: 16, border: "1px solid rgba(0,158,96,0.15)",
-                  background: "#ffffff", boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+                  background: "#ffffff",
                   transition: CT,
-                  transform: isFlippedMob ? frontOut : "translateY(0) translateX(0) rotateX(0deg) rotateY(0deg)",
+                  willChange: "transform, opacity",
+                  backfaceVisibility: "hidden",
+                  transform: isFlippedMob ? "translate3d(0,-10px,0) scale(0.95)" : "translate3d(0,0,0) scale(1)",
                   opacity: isFlippedMob ? 0 : 1,
                 }}>
                   <card.front.Icon size={18} color="#009E60" strokeWidth={1.8} />
@@ -544,10 +581,11 @@ export function PlatformFeatures() {
                   alignItems: "center", justifyContent: "center", gap: 5, padding: 10,
                   borderRadius: 16, background: "linear-gradient(135deg,#00c471,#007a47)", overflow: "hidden",
                   transition: CT,
-                  transform: isFlippedMob ? "translateY(0) translateX(0) rotateX(0deg) rotateY(0deg)" : backRest,
+                  willChange: "transform, opacity",
+                  backfaceVisibility: "hidden",
+                  transform: isFlippedMob ? "translate3d(0,0,0) scale(1)" : "translate3d(0,10px,0) scale(0.95)",
                   opacity: isFlippedMob ? 1 : 0,
                 }}>
-                  <div style={{ position: "absolute", inset: 0, opacity: 0.15, ...getTexture(card.texture, "white") }} />
                   <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                     <card.back.Icon size={16} color="#fff" strokeWidth={1.8} />
                     <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_title`)}</span>
@@ -557,14 +595,14 @@ export function PlatformFeatures() {
               </div>
             );
           })}
-          {/* AI Feature card — diagonal rotate3d flip (unique axis) */}
+          {/* AI Feature card (GPU-composited) */}
           {(() => {
             const isFlippedAI = !!flipped["ai"];
-            const CT = "transform 0.5s cubic-bezier(0.4,0,0.2,1), opacity 0.38s ease";
+            const CT = "transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease";
             return (
               <div
                 className="relative rounded-2xl cursor-pointer overflow-hidden"
-                style={{ height: 88, perspective: "600px" }}
+                style={{ height: 88, contain: "layout paint style" }}
                 onClick={() => setFlipped(p => ({ ...p, ai: !p.ai }))}
               >
                 {/* Front face — deep emerald green */}
@@ -572,12 +610,12 @@ export function PlatformFeatures() {
                   position: "absolute", inset: 0, display: "flex", flexDirection: "column",
                   alignItems: "center", justifyContent: "center", gap: 6, padding: 10,
                   borderRadius: 16, background: "linear-gradient(135deg,#0f3d28,#1b6b46)",
-                  boxShadow: "0 6px 22px rgba(27,107,70,0.35)",
                   transition: CT,
-                  transform: isFlippedAI ? "rotate3d(1,1,0,90deg)" : "rotate3d(1,1,0,0deg)",
+                  willChange: "transform, opacity",
+                  backfaceVisibility: "hidden",
+                  transform: isFlippedAI ? "translate3d(0,-10px,0) scale(0.95)" : "translate3d(0,0,0) scale(1)",
                   opacity: isFlippedAI ? 0 : 1,
                 }}>
-                  <div style={{ position: "absolute", inset: 0, opacity: 0.08, borderRadius: 16, ...getTexture("t-rings", "white") }} />
                   <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                     <Zap size={18} color="#fff" strokeWidth={1.8} />
                     <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t("ai_card_title")}</span>
@@ -589,10 +627,11 @@ export function PlatformFeatures() {
                   alignItems: "center", justifyContent: "center", gap: 4, padding: 10,
                   borderRadius: 16, background: "linear-gradient(135deg,#1b6b46,#2e9e5b)", overflow: "hidden",
                   transition: CT,
-                  transform: isFlippedAI ? "rotate3d(1,1,0,0deg)" : "rotate3d(1,1,0,-90deg)",
+                  willChange: "transform, opacity",
+                  backfaceVisibility: "hidden",
+                  transform: isFlippedAI ? "translate3d(0,0,0) scale(1)" : "translate3d(0,10px,0) scale(0.95)",
                   opacity: isFlippedAI ? 1 : 0,
                 }}>
-                  <div style={{ position: "absolute", inset: 0, opacity: 0.15, ...getTexture("t-rings", "white") }} />
                   <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
                     <Zap size={16} color="#fff" strokeWidth={1.8} />
                     <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t("ai_card_title")}</span>
@@ -623,6 +662,8 @@ export function PlatformFeatures() {
         <div
           className="hidden md:block opacity-0 animate-[fadeSlideUp_0.6s_ease-out_0.25s_forwards]"
           style={{ width: fullW + 8, height: fullH + 8, padding: 4, overflow: "visible", borderRadius: 16 }}
+          onMouseEnter={() => setHoveringGrid(true)}
+          onMouseLeave={() => setHoveringGrid(false)}
         >
           <div style={{
             display: "grid",

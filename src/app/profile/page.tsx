@@ -356,7 +356,7 @@ export default function ProfilePage() {
         <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="min-h-screen bg-[#F8F9FA] pb-24 md:pb-0 pt-10 md:pt-32 px-0 md:px-8"
+            className="min-h-screen bg-[#F8F9FA] pb-32 md:pb-20 pt-10 md:pt-32 px-0 md:px-8"
         >
             <div className="max-w-5xl mx-auto px-4 md:px-6 relative z-10 space-y-6">
 
@@ -1144,98 +1144,94 @@ export default function ProfilePage() {
                             <h2 className="text-2xl font-black text-dark">{t("settings_privacy")}</h2>
                             <span className="inline-flex items-center justify-center min-w-[26px] h-[26px] px-2 rounded-full bg-green/10 text-green text-xs font-black tabular-nums">4</span>
                         </div>
-                        <div className="flex flex-col items-stretch w-full max-w-xs gap-3">
+                        <div className="grid grid-cols-2 w-full max-w-md gap-3">
                             <Link
                                 href="/settings"
-                                className="group flex items-center justify-center gap-2.5 px-7 py-2.5 rounded-full border bg-white font-bold text-sm transition-all"
+                                className="group flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border bg-white font-bold text-sm transition-all truncate"
                                 style={{ borderColor: 'rgba(58,170,106,0.25)', color: 'rgba(58,170,106,0.85)' }}
                                 onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(58,170,106,0.06)'; (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(58,170,106,0.5)'; (e.currentTarget as HTMLAnchorElement).style.color = '#3aaa6a'; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.background = '#fff'; (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(58,170,106,0.25)'; (e.currentTarget as HTMLAnchorElement).style.color = 'rgba(58,170,106,0.85)'; }}
                             >
-                                <SettingsIcon size={15} className="transition-transform duration-300 group-hover:rotate-45" />
-                                {t("settings")}
+                                <SettingsIcon size={15} className="shrink-0 transition-transform duration-300 group-hover:rotate-45" />
+                                <span className="truncate">{t("settings")}</span>
                             </Link>
-                            <div className="flex flex-col gap-2">
-                                <button
-                                    onClick={() => setLangOpen(o => !o)}
-                                    disabled={langPending}
-                                    className="group flex items-center justify-center gap-2.5 px-7 py-2.5 rounded-full border bg-white font-bold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-                                    style={{ borderColor: 'rgba(58,170,106,0.25)', color: 'rgba(58,170,106,0.85)' }}
-                                    onMouseEnter={e => { if (langPending) return; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(58,170,106,0.06)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(58,170,106,0.5)'; (e.currentTarget as HTMLButtonElement).style.color = '#3aaa6a'; }}
-                                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fff'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(58,170,106,0.25)'; (e.currentTarget as HTMLButtonElement).style.color = 'rgba(58,170,106,0.85)'; }}
-                                >
-                                    <Languages size={15} className="transition-transform duration-300 group-hover:scale-110" />
-                                    {tc("change_language")}
-                                    <ChevronDown size={14} className={`transition-transform duration-300 ${langOpen ? 'rotate-180' : ''}`} />
-                                </button>
-                                <AnimatePresence initial={false}>
-                                    {langOpen && (
-                                        <motion.div
-                                            initial={{ opacity: 0, height: 0 }}
-                                            animate={{ opacity: 1, height: 'auto' }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="flex flex-col gap-1.5 pt-1">
-                                                {[
-                                                    { code: 'en', label: 'English', flag: 'EN' },
-                                                    { code: 'fr', label: 'Français', flag: 'FR' },
-                                                    { code: 'ar', label: 'العربية', flag: 'AR' },
-                                                ].map((lang) => {
-                                                    const isActive = lang.code === locale;
-                                                    return (
-                                                        <button
-                                                            key={lang.code}
-                                                            disabled={langPending || isActive}
-                                                            onClick={() => {
-                                                                if (isActive) { setLangOpen(false); return; }
-                                                                startLangTransition(async () => {
-                                                                    await setUserLocaleAction(lang.code as Locale);
-                                                                    window.location.reload();
-                                                                });
-                                                            }}
-                                                            className="flex items-center justify-between gap-3 px-5 py-2 rounded-full border bg-white text-sm font-bold transition-all disabled:cursor-default"
-                                                            style={{
-                                                                borderColor: isActive ? 'rgba(58,170,106,0.5)' : 'rgba(58,170,106,0.18)',
-                                                                color: isActive ? '#3aaa6a' : 'rgba(58,170,106,0.75)',
-                                                                background: isActive ? 'rgba(58,170,106,0.06)' : '#fff',
-                                                            }}
-                                                        >
-                                                            <span className="flex items-center gap-2.5">
-                                                                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-green/10 text-green text-[10px] font-black">{lang.flag}</span>
-                                                                {lang.label}
-                                                            </span>
-                                                            {isActive && <CheckCircle size={14} className="text-green" />}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
+                            <button
+                                onClick={() => setLangOpen(o => !o)}
+                                disabled={langPending}
+                                className="group flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border bg-white font-bold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed truncate"
+                                style={{ borderColor: 'rgba(58,170,106,0.25)', color: 'rgba(58,170,106,0.85)' }}
+                                onMouseEnter={e => { if (langPending) return; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(58,170,106,0.06)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(58,170,106,0.5)'; (e.currentTarget as HTMLButtonElement).style.color = '#3aaa6a'; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fff'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(58,170,106,0.25)'; (e.currentTarget as HTMLButtonElement).style.color = 'rgba(58,170,106,0.85)'; }}
+                                title={tc("change_language")}
+                            >
+                                <Languages size={15} className="shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                                <span className="truncate">{isAr ? "اللغة" : locale === "fr" ? "Langue" : "Language"}</span>
+                                <ChevronDown size={14} className={`shrink-0 transition-transform duration-300 ${langOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                            <AnimatePresence initial={false}>
+                                {langOpen && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                                        className="col-span-2 overflow-hidden"
+                                    >
+                                        <div className="grid grid-cols-3 gap-1.5 pt-1">
+                                            {[
+                                                { code: 'en', label: 'English', flag: 'EN' },
+                                                { code: 'fr', label: 'Français', flag: 'FR' },
+                                                { code: 'ar', label: 'العربية', flag: 'AR' },
+                                            ].map((lang) => {
+                                                const isActive = lang.code === locale;
+                                                return (
+                                                    <button
+                                                        key={lang.code}
+                                                        disabled={langPending || isActive}
+                                                        onClick={() => {
+                                                            if (isActive) { setLangOpen(false); return; }
+                                                            startLangTransition(async () => {
+                                                                await setUserLocaleAction(lang.code as Locale);
+                                                                window.location.reload();
+                                                            });
+                                                        }}
+                                                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border bg-white text-xs font-bold transition-all disabled:cursor-default"
+                                                        style={{
+                                                            borderColor: isActive ? 'rgba(58,170,106,0.5)' : 'rgba(58,170,106,0.18)',
+                                                            color: isActive ? '#3aaa6a' : 'rgba(58,170,106,0.75)',
+                                                            background: isActive ? 'rgba(58,170,106,0.06)' : '#fff',
+                                                        }}
+                                                    >
+                                                        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green/10 text-green text-[9px] font-black">{lang.flag}</span>
+                                                        <span className="truncate">{lang.label}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                             <button
                                 onClick={handleResetAndChoosePath}
                                 disabled={resettingPath}
-                                className="group flex items-center justify-center gap-2.5 px-7 py-2.5 rounded-full border bg-white font-bold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                                className="group flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border bg-white font-bold text-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed truncate"
                                 style={{ borderColor: 'rgba(58,170,106,0.25)', color: 'rgba(58,170,106,0.85)' }}
                                 onMouseEnter={e => { if (resettingPath) return; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(58,170,106,0.06)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(58,170,106,0.5)'; (e.currentTarget as HTMLButtonElement).style.color = '#3aaa6a'; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fff'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(58,170,106,0.25)'; (e.currentTarget as HTMLButtonElement).style.color = 'rgba(58,170,106,0.85)'; }}
                                 title={t("reset_path_title")}
                             >
-                                <RefreshCw size={15} className={`${resettingPath ? 'animate-spin' : 'group-hover:rotate-180'} transition-transform`} />
-                                {resettingPath ? t("resetting") : t("reset_and_choose_path")}
+                                <RefreshCw size={15} className={`shrink-0 ${resettingPath ? 'animate-spin' : 'group-hover:rotate-180'} transition-transform`} />
+                                <span className="truncate">{resettingPath ? t("resetting") : (isAr ? "تغيير المسار" : locale === "fr" ? "Parcours" : "Reset path")}</span>
                             </button>
                             <button
                                 onClick={logout}
-                                className="group flex items-center justify-center gap-2.5 px-7 py-2.5 rounded-full border bg-white font-bold text-sm transition-all"
+                                className="group flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border bg-white font-bold text-sm transition-all truncate"
                                 style={{ borderColor: 'rgba(239,68,68,0.2)', color: 'rgba(239,68,68,0.7)' }}
                                 onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(239,68,68,0.04)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(239,68,68,0.35)'; (e.currentTarget as HTMLButtonElement).style.color = '#ef4444'; }}
                                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fff'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(239,68,68,0.2)'; (e.currentTarget as HTMLButtonElement).style.color = 'rgba(239,68,68,0.7)'; }}
                             >
-                                <LogOut size={15} className="group-hover:-translate-x-0.5 transition-transform" />
-                                {tc("sign_out")}
+                                <LogOut size={15} className="shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+                                <span className="truncate">{tc("sign_out")}</span>
                             </button>
                         </div>
                     </div>

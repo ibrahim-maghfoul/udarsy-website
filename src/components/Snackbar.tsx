@@ -48,7 +48,7 @@ const Snackbar: React.FC<SnackbarProps> = ({ message, type, isVisible, onClose }
 
     return (
         <div
-            className="snackbar fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] min-w-[300px] max-w-[90vw]"
+            className="snackbar fixed bottom-8 left-1/2 z-[9999] min-w-[300px] max-w-[90vw]"
             data-visible={shown ? 'true' : 'false'}
             dir={isRTL ? 'rtl' : 'ltr'}
         >

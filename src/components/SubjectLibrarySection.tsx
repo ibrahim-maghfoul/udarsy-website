@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, Cpu, TrendingUp, Users } from "lucide-react";
 import { triggerCardWaterRipple } from "./cardRipple";
+import { HeroLiteraryWord } from "@/components/HeroLiteraryWord";
 import "./SubjectLibrarySection.css";
 
 /* Exact confirmed geometry, 340x182 reference. */
@@ -22,15 +23,6 @@ const SK_QUARTER =
   "L33.852 182 A12.25 12.25 0 0 0 45.371 165.582 " +
   "A48.25 48.25 0 0 0 16.418 136.629 " +
   "A12.25 12.25 0 0 0 0 148.148 Z";
-
-/* Regular halftone dots, whole card, 16px grid */
-const SK_DOTS: Array<{ cx: number; cy: number; r: number }> = [];
-for (let row = 0, y = 12; y < 182; row++, y += 16) {
-  for (let col = 0, x = 12; x < 340; col++, x += 16) {
-    const r = Number((0.8 + 2.6 * (x / 340) * (0.55 + 0.45 * Math.sin(row * 0.9 + col * 0.35))).toFixed(1));
-    SK_DOTS.push({ cx: x, cy: y, r });
-  }
-}
 
 type FeatureRow = {
   key: "card1" | "card2" | "card3" | "card4";
@@ -126,7 +118,6 @@ export function SubjectLibrarySection() {
   const gridRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const burstSeqRef = useRef(0);
-  const scrollTriggeredRef = useRef(false);
   const [inView, setInView] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -172,32 +163,17 @@ export function SubjectLibrarySection() {
   }, []);
 
   useEffect(() => {
+    if (hoveredIdx === null) return;
     measureGrid();
     window.addEventListener("resize", measureGrid, { passive: true });
-    return () => window.removeEventListener("resize", measureGrid);
-  }, [measureGrid]);
-
-  useEffect(() => {
-    if (!inView || scrollTriggeredRef.current) return;
-    scrollTriggeredRef.current = true;
-    measureGrid();
-    // Cascade line bursts across cards when scrolling into view
-    const timers = [0, 1, 2].map((idx) =>
-      window.setTimeout(() => {
-        measureGrid();
-        spawnBurst(idx);
-      }, 350 + idx * 550)
-    );
-    return () => timers.forEach(window.clearTimeout);
-  }, [inView, measureGrid, spawnBurst]);
-
-  useEffect(() => {
-    if (hoveredIdx === null) return;
     const iv = window.setInterval(() => {
       spawnBurst(hoveredIdx);
     }, 1250);
-    return () => window.clearInterval(iv);
-  }, [hoveredIdx, spawnBurst]);
+    return () => {
+      window.removeEventListener("resize", measureGrid);
+      window.clearInterval(iv);
+    };
+  }, [hoveredIdx, measureGrid, spawnBurst]);
 
   const activePaths = useMemo(() => {
     if (gridBox.w <= 0 || bursts.length === 0) return [];
@@ -259,7 +235,13 @@ export function SubjectLibrarySection() {
 
             <h2 className="sl-headline">
               <span>{t("headline_a")}</span>
-              <span className="sl-headline__accent">{t("headline_b")}</span>
+              <span>
+                <HeroLiteraryWord
+                  words={[t("headline_b")]}
+                  startDelay={0.08}
+                  triggerOnView
+                />
+              </span>
               <span>{t("headline_c")}</span>
             </h2>
 
@@ -314,6 +296,7 @@ export function SubjectLibrarySection() {
 
           {FEATURES.map((f, i) => {
             const clipId = `skc-${uid}-${i}`;
+            const dotPatId = `skd-${uid}-${i}`;
             const stepNum = String(i + 1).padStart(2, "0");
             const isNextTarget = activeTargetIdx === i;
 
@@ -345,13 +328,12 @@ export function SubjectLibrarySection() {
                       <clipPath id={clipId}>
                         <path d={SK_PATH} />
                       </clipPath>
+                      <pattern id={dotPatId} width="16" height="16" patternUnits="userSpaceOnUse">
+                        <circle cx="8" cy="8" r="1.8" fill="rgba(255,255,255,.28)" />
+                      </pattern>
                     </defs>
                     <path style={{ fill: "var(--pin)" }} d={SK_PATH} />
-                    <g clipPath={`url(#${clipId})`}>
-                      {SK_DOTS.map((d, di) => (
-                        <circle key={di} cx={d.cx} cy={d.cy} r={d.r} fill="rgba(255,255,255,.28)" />
-                      ))}
-                    </g>
+                    <rect width="340" height="182" fill={`url(#${dotPatId})`} clipPath={`url(#${clipId})`} />
                   </svg>
                 </span>
 

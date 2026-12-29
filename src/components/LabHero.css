@@ -47,7 +47,7 @@
   width: 100%;
   max-width: 880px;
   margin: 0 auto;
-  padding: 56px 24px 0;
+  padding: 36px 24px 0;
   text-align: center;
 }
 
@@ -76,12 +76,19 @@
   opacity: 0;
   transform: translateY(14px);
   animation: heroWordSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0s forwards;
+  animation-play-state: paused;
 }
 
 .hero__headline-last {
   opacity: 0;
-  transform: translateY(14px);
-  animation: heroWordSlideIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.92s forwards;
+  transform: translateY(18px);
+  animation: heroWordSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.32s forwards;
+  animation-play-state: paused;
+}
+
+.hero--ready .hero__headline-first,
+.hero--ready .hero__headline-last {
+  animation-play-state: running;
 }
 
 @keyframes heroWordSlideIn {
@@ -125,12 +132,14 @@
 
 .hero__letter-glyph {
   display: inline-block;
+  padding: 0.04em 0.1em;
+  margin: -0.04em -0.1em;
   background: linear-gradient(95deg, #2d8a52 0%, #3aaa6a 55%, #5cc88a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   opacity: 0;
-  clip-path: inset(0 100% 0 0);
+  clip-path: inset(-15% 100% -15% -20%);
   transform: translateY(8px) scale(0.94);
   animation: heroLetterWrite 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -196,12 +205,12 @@
 @keyframes heroLetterWrite {
   0% {
     opacity: 0;
-    clip-path: inset(0 100% 0 0);
+    clip-path: inset(-15% 100% -15% -20%);
     transform: translateY(8px) scale(0.94);
   }
   100% {
     opacity: 1;
-    clip-path: inset(0 0% 0 0);
+    clip-path: inset(-15% -25% -15% -20%);
     transform: translateY(0) scale(1);
   }
 }

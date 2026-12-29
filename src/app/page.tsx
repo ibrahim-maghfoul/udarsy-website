@@ -6,6 +6,7 @@ import Image from "next/image";
 import { LabHero } from "@/components/LabHero";
 import { HomeSections } from "@/components/HomeSections";
 import { HomeAuthRedirect } from "@/components/HomeAuthRedirect";
+import { FollowCursor } from "@/components/FollowCursor";
 import { getTranslations } from "next-intl/server";
 
 const TRUSTED_PILLS_ROW1 = [
@@ -30,6 +31,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-white selection:bg-green/10 selection:text-green">
       <HomeAuthRedirect />
+      <FollowCursor />
       <div className="absolute top-0 left-0 w-full h-[120vh] bg-gradient-to-b from-green/[0.03] to-transparent pointer-events-none" />
 
       <main className="flex flex-col pt-0 md:pt-[96px]">

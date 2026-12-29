@@ -1,21 +1,32 @@
 import type { Metadata } from "next";
 import { serverFetch } from "@/lib/serverFetch";
+import { serviceSlug } from "@/lib/slug";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
 type ServiceItem = {
   _id: string;
+  slug?: string;
   title: string;
   description?: string;
   category?: string;
   content_blocks?: Array<{ type?: string; text?: string }>;
 };
 
-async function fetchService(id: string): Promise<ServiceItem | null> {
+function decodeParam(raw: string): string {
   try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+async function fetchService(idOrSlug: string): Promise<ServiceItem | null> {
+  try {
+    const key = decodeParam(idOrSlug);
     const services = await serverFetch<ServiceItem[]>('/data/school-services', { revalidate: 3600 });
     if (!Array.isArray(services)) return null;
-    return services.find((s) => s._id === id) ?? null;
+    return services.find((s) => s._id === key || s.slug === key || serviceSlug(s) === key) ?? null;
   } catch {
     return null;
   }
@@ -45,6 +56,9 @@ export async function generateMetadata({
     ? rawDesc.slice(0, 160)
     : `${service.title} — معلومات وخدمات مدرسية للتلاميذ بالمغرب على منصة يودرسي (Udarsy).`;
 
+  const slug = serviceSlug(service);
+  const canonical = `/services/${encodeURIComponent(slug)}`;
+
   return {
     title: service.title,
     description,
@@ -52,14 +66,14 @@ export async function generateMetadata({
       title: `${service.title} | Udarsy`,
       description,
       type: "article",
-      url: `/services/${id}`,
+      url: canonical,
     },
     twitter: {
       card: "summary_large_image",
       title: `${service.title} | Udarsy`,
       description,
     },
-    alternates: { canonical: `/services/${id}` },
+    alternates: { canonical },
   };
 }
 
@@ -80,7 +94,7 @@ export default async function ServiceDetailLayout({
       { "@type": "ListItem", position: 1, name: "Udarsy", item: SITE_URL },
       { "@type": "ListItem", position: 2, name: "Services", item: `${SITE_URL}/services` },
       ...(service
-        ? [{ "@type": "ListItem", position: 3, name: service.title, item: `${SITE_URL}/services/${id}` }]
+        ? [{ "@type": "ListItem", position: 3, name: service.title, item: `${SITE_URL}/services/${encodeURIComponent(serviceSlug(service))}` }]
         : []),
     ],
   };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
     Play,
@@ -100,6 +101,18 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
         setMobileMenuClosing(true);
         setTimeout(() => { setMobileMenu(null); setMobileMenuClosing(false); }, 280);
     };
+
+    useEffect(() => {
+        if (!mobileMenu) return;
+        const prevBodyOverflow = document.body.style.overflow;
+        const prevHtmlOverflow = document.documentElement.style.overflow;
+        document.body.style.overflow = "hidden";
+        document.documentElement.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = prevBodyOverflow;
+            document.documentElement.style.overflow = prevHtmlOverflow;
+        };
+    }, [mobileMenu]);
 
     // AI explanation state
     const [aiAnswer, setAiAnswer] = useState<string | null>(null);
@@ -683,45 +696,72 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
 
     return (
         <>
-        {/* Mobile resource action bottom-sheet */}
-        {mobileMenu && (
+        {/* Mobile resource action bottom-sheet (portaled above all layers) */}
+        {mobileMenu && typeof document !== "undefined" && createPortal(
             <div
-                className="fixed inset-0 z-[300] lg:hidden flex items-end"
+                className="fixed inset-0 z-[9999] lg:hidden flex items-end touch-none"
                 onClick={closeMobileMenu}
             >
-                <div className="absolute inset-0 bg-black/30" />
+                <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" />
                 <div
-                    className={`relative w-full bg-white rounded-t-[28px] p-6 pb-8 shadow-2xl space-y-3 ${mobileMenuClosing ? 'animate-drawer-down' : 'animate-drawer-up'}`}
+                    dir={isRTL ? 'rtl' : 'ltr'}
+                    className={`relative w-full bg-white rounded-t-3xl px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] shadow-[0_-12px_40px_rgba(0,0,0,0.2)] max-h-[85vh] overflow-y-auto touch-auto ${mobileMenuClosing ? 'animate-drawer-down' : 'animate-drawer-up'}`}
                     onClick={e => e.stopPropagation()}
                 >
-                    {/* Handle */}
-                    <div className="w-10 h-1 bg-dark/10 rounded-full mx-auto mb-4" />
-                    <p className={`font-bold text-dark text-sm mb-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('view_doc')}</p>
-                    <button
-                        className="flex items-center gap-3 w-full p-4 bg-green/8 border border-green/15 rounded-2xl font-bold text-dark text-sm active:scale-[0.98] transition-transform"
-                        onClick={() => {
-                            if (mobileMenu.resource.url) window.open(mobileMenu.resource.url, '_blank', 'noopener,noreferrer');
-                            if (user) {
-                                trackResourceView({ lessonId, subjectId: lesson?.subjectId || '', resourceId: safeId(mobileMenu.resource), resourceType: mobileMenu.type });
-                                refreshUser();
-                            }
-                            closeMobileMenu();
-                        }}
-                    >
-                        <ExternalLink size={20} className="text-green flex-shrink-0" />
-                        {mobileMenu.resource.title}
-                    </button>
-                    {mobileMenu.isPdf && (() => {
-                        const plan = user?.subscription?.plan || 'free';
-                        const usage = getAiUsage();
-                        const aiLocked = !user || (plan === 'free' && usage.explanations >= 1);
-                        const isMobileCompleted = localCompletedResources.includes(safeId(mobileMenu.resource));
-                        return (
-                            <div className="space-y-1">
-                                <p className={`font-bold text-dark text-sm mt-2 mb-1 ${isRTL ? 'text-right' : 'text-left'}`}>{t('understand_with_ai')}</p>
-                                <div className="flex flex-col gap-2">
+                    <div className="w-9 h-1 bg-black/15 rounded-full mx-auto mb-4" />
+
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73] mb-0.5">
+                                {t('view_doc')}
+                            </p>
+                            <h3 className="text-[16px] font-bold text-[#1d1d1f] leading-snug line-clamp-2">
+                                {mobileMenu.resource.title}
+                            </h3>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={closeMobileMenu}
+                            aria-label="Close"
+                            className="w-8 h-8 rounded-full bg-[#f5f5f7] flex items-center justify-center text-[#6e6e73] shrink-0"
+                        >
+                            <X size={16} />
+                        </button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                        <button
+                            type="button"
+                            className="flex items-center justify-center gap-2.5 w-full py-3.5 px-4 bg-[#1F5C43] text-white rounded-2xl font-semibold text-[15px] active:scale-[0.99] transition-transform"
+                            onClick={() => {
+                                if (mobileMenu.resource.url) window.open(mobileMenu.resource.url, '_blank', 'noopener,noreferrer');
+                                trackEvent({
+                                    event: 'resource_download',
+                                    category: 'Content',
+                                    label: mobileMenu.resource.title || mobileMenu.type,
+                                    resource_type: mobileMenu.type,
+                                    lesson_id: lessonId,
+                                });
+                                if (user) {
+                                    trackResourceView({ lessonId, subjectId: lesson?.subjectId || '', resourceId: safeId(mobileMenu.resource), resourceType: mobileMenu.type });
+                                    refreshUser();
+                                }
+                                closeMobileMenu();
+                            }}
+                        >
+                            <ExternalLink size={18} className="flex-shrink-0" />
+                            <span>{t('view_doc')}</span>
+                        </button>
+
+                        <div className="rounded-2xl border border-black/[0.08] bg-[#fafbfc] divide-y divide-black/[0.06] overflow-hidden">
+                            {mobileMenu.isPdf && (() => {
+                                const plan = user?.subscription?.plan || 'free';
+                                const usage = getAiUsage();
+                                const aiLocked = !user || (plan === 'free' && usage.explanations >= 1);
+                                return (
                                     <button
-                                        className={`flex items-center gap-3 w-full p-4 border rounded-2xl font-semibold text-sm active:scale-[0.98] transition-transform ${aiLocked ? 'bg-amber-50 border-amber-200/60 text-amber-700' : 'bg-[#f7faf8] border-green/20 text-[#1d1d1f]'}`}
+                                        type="button"
+                                        className="flex items-center gap-3 w-full px-4 py-3.5 text-start font-medium text-[14px] text-[#1d1d1f] active:bg-black/[0.03] transition-colors"
                                         onClick={() => {
                                             closeMobileMenu();
                                             if (!user) { router.push('/login'); return; }
@@ -729,35 +769,47 @@ export default function LessonPageClient({ lessonId: lessonIdProp, initialLesson
                                             router.push(mobileMenu.aiHref);
                                         }}
                                     >
-                                        {aiLocked ? <Lock size={18} className="text-amber-500 flex-shrink-0" /> : <BotMessageSquare size={18} className="text-green flex-shrink-0" />}
-                                        <span className="flex-1 text-start">{aiLocked ? t('ai_free_limit_title') : t('ai_explain_btn')}</span>
-                                        {aiLocked && <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide bg-amber-100 px-2 py-0.5 rounded-full shrink-0">{t('ai_upgrade_pro')}</span>}
+                                        {aiLocked ? <Lock size={17} className="text-amber-600 flex-shrink-0" /> : <BotMessageSquare size={17} className="text-[#1F5C43] flex-shrink-0" />}
+                                        <span className="flex-1">{aiLocked ? t('ai_free_limit_title') : t('ai_explain_btn')}</span>
+                                        {aiLocked && <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wide bg-amber-100 px-2 py-0.5 rounded-full shrink-0">{t('ai_upgrade_pro')}</span>}
                                     </button>
-                                    {user && (
-                                        <button
-                                            disabled={isMobileCompleted}
-                                            className={`flex items-center justify-center gap-2 w-full p-4 border rounded-2xl font-bold text-sm active:scale-[0.98] transition-transform ${isMobileCompleted ? 'bg-green text-white border-green cursor-default' : 'bg-green/8 border-green/20 text-green hover:bg-green hover:text-white'}`}
-                                            onClick={() => {
-                                                handleMarkMobileResourceComplete(mobileMenu.resource, mobileMenu.type);
-                                                closeMobileMenu();
-                                            }}
-                                        >
-                                            <CheckCircle2 size={18} />
-                                            {isMobileCompleted ? t('mark_completed_done') : t('mark_completed')}
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })()}
-                    <button
-                        className="flex items-center justify-center gap-2 w-full p-4 border border-dark/10 bg-dark/[0.03] rounded-2xl font-bold text-sm text-dark/50 active:scale-[0.98] transition-transform"
-                        onClick={closeMobileMenu}
-                    >
-                        <X size={16} /> Cancel
-                    </button>
+                                );
+                            })()}
+
+                            <button
+                                type="button"
+                                className={`flex items-center gap-3 w-full px-4 py-3.5 text-start font-medium text-[14px] transition-colors ${isFavorite ? 'text-red-600 bg-red-50/40' : 'text-[#1d1d1f] active:bg-black/[0.03]'}`}
+                                onClick={() => {
+                                    handleToggleFavorite();
+                                    closeMobileMenu();
+                                }}
+                            >
+                                <Heart size={17} className={isFavorite ? 'text-red-500 fill-red-500' : 'text-[#6e6e73]'} />
+                                <span>{isFavorite ? t('fav_remove') : t('fav_add')}</span>
+                            </button>
+
+                            {mobileMenu.isPdf && user && (() => {
+                                const isMobileCompleted = localCompletedResources.includes(safeId(mobileMenu.resource));
+                                return (
+                                    <button
+                                        type="button"
+                                        disabled={isMobileCompleted}
+                                        className={`flex items-center gap-3 w-full px-4 py-3.5 text-start font-medium text-[14px] transition-colors ${isMobileCompleted ? 'text-[#1F5C43] bg-green/5 cursor-default' : 'text-[#1d1d1f] active:bg-black/[0.03]'}`}
+                                        onClick={() => {
+                                            handleMarkMobileResourceComplete(mobileMenu.resource, mobileMenu.type);
+                                            closeMobileMenu();
+                                        }}
+                                    >
+                                        <CheckCircle2 size={17} className={isMobileCompleted ? 'text-[#1F5C43]' : 'text-[#6e6e73]'} />
+                                        <span>{isMobileCompleted ? t('mark_completed_done') : t('mark_completed')}</span>
+                                    </button>
+                                );
+                            })()}
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </div>,
+            document.body
         )}
         <div className="min-h-screen bg-white pb-20 md:pb-0 animate-slide-up overflow-x-hidden">
 

@@ -20,7 +20,7 @@ const TurnstileWidget = forwardRef<TurnstileInstance, TurnstileWidgetProps>(
                 onSuccess={onSuccess}
                 onError={onError}
                 onExpire={onExpire}
-                options={{ theme: 'light', size: 'normal' }}
+                options={{ theme: 'light', size: 'normal', appearance: 'interaction-only' }}
             />
         );
     }

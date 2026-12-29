@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Calendar, School, Info, Database, ArrowLeft, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { getSchoolServices } from "@/services/services";
+import { serviceSlug } from "@/lib/slug";
 import { useLocale, useTranslations } from "next-intl";
 
 export default function ServicesPage() {
@@ -75,7 +76,7 @@ export default function ServicesPage() {
                                 className="svc-fade-in"
                                 style={{ animationDelay: `${i * 50}ms` }}
                             >
-                                <Link href={`/services/${service._id}`} className="svc-card" style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                <Link href={`/services/${serviceSlug(service)}`} className="svc-card" style={{ flexDirection: 'row', alignItems: 'center' }}>
                                     <div className="svc-icon" style={{ background: 'rgba(58,170,106,0.10)', color: '#3aaa6a', flexShrink: 0 }}>
                                         {getIcon(service.icon)}
                                     </div>

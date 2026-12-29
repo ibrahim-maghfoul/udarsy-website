@@ -115,15 +115,16 @@
 /* ─── Decorative background number ─── */
 .lesson-v2-bg-number {
   position: absolute;
-  bottom: -4px;
+  bottom: 4px;
   right: 14px;
-  font-size: 5rem;
+  font-size: 3.75rem;
   font-weight: 900;
   line-height: 1;
-  letter-spacing: -3px;
-  color: rgba(58, 170, 106, 0.06);
+  letter-spacing: -2px;
+  color: rgba(58, 170, 106, 0.055);
   pointer-events: none;
   user-select: none;
+  z-index: 0;
   transition: color 0.3s ease;
 }
 
@@ -151,17 +152,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 22px;
 }
 
 .lesson-v2-index {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: rgba(58, 170, 106, 0.5);
+  color: rgba(58, 170, 106, 0.6);
+  flex-shrink: 0;
 }
 
 .lesson-v2-index--done {
@@ -176,10 +180,15 @@
   border-radius: 999px;
   padding: 2px 8px;
   letter-spacing: 0.02em;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* ─── Title ─── */
 .lesson-v2-title {
+  margin: 0;
+  position: relative;
+  z-index: 2;
   font-size: 0.9rem;
   font-weight: 700;
   color: #1a3a2a;

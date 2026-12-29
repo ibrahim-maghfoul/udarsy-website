@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useTranslations, useLocale } from 'next-intl';
 import Image from "next/image";
+import { HeroLiteraryWord } from "@/components/HeroLiteraryWord";
 
 
 const floatingIcons = [
@@ -50,8 +51,6 @@ export function WorksSection() {
     const locale = useLocale();
     const isRTL = locale === 'ar';
     const sectionRef = useRef<HTMLElement>(null);
-    const titleRefs = useRef<(HTMLSpanElement | null)[]>([]);
-    const [visibleTitles, setVisibleTitles] = useState<boolean[]>([false, false, false, false]);
 
     const [floatRunning, setFloatRunning] = useState(false);
     useEffect(() => {
@@ -61,25 +60,6 @@ export function WorksSection() {
         );
         if (sectionRef.current) obs.observe(sectionRef.current);
         return () => obs.disconnect();
-    }, []);
-
-    useEffect(() => {
-        const observers = titleRefs.current.map((el, i) => {
-            if (!el) return null;
-            const obs = new IntersectionObserver(
-                ([entry]) => {
-                    setVisibleTitles(prev => {
-                        const next = [...prev];
-                        next[i] = entry.isIntersecting;
-                        return next;
-                    });
-                },
-                { threshold: 0.4 }
-            );
-            obs.observe(el);
-            return obs;
-        });
-        return () => observers.forEach(obs => obs?.disconnect());
     }, []);
 
     const items = useMemo(() => [
@@ -129,11 +109,13 @@ export function WorksSection() {
                                 {`{ ${item.num} }`}
                             </span>
                             <div className="relative">
-                                <span
-                                    ref={el => { titleRefs.current[i] = el; }}
-                                    className={`text-[clamp(26px,7vw,96px)] md:text-[clamp(42px,7vw,96px)] font-bold tracking-[-0.04em] leading-[1.05] transition-colors duration-500 relative inline-block ${visibleTitles[i] ? 'text-green' : 'text-dark'}`}
-                                >
-                                    {item.label}
+                                <span className="text-[clamp(26px,7vw,96px)] md:text-[clamp(42px,7vw,96px)] font-bold tracking-[-0.04em] leading-[1.05] relative inline-block">
+                                    <HeroLiteraryWord
+                                        words={[item.label]}
+                                        startDelay={0.08 * i}
+                                        triggerOnView
+                                        className="!text-[1em]"
+                                    />
                                     {hoveredIdx === i && (
                                         <motion.span
                                             layoutId="brush"

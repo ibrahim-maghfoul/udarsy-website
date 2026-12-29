@@ -488,7 +488,7 @@
 }
 
 .sk-quarter path {
-  fill: var(--pin);
+  fill: var(--pin-dark);
   stroke: none;
 }
 
@@ -498,7 +498,7 @@
   bottom: 5%;
   font-size: 4cqw;
   font-weight: 900;
-  color: #131613;
+  color: #ffffff;
 }
 
 /* text */

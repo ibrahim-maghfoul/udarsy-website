@@ -244,8 +244,10 @@
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  border: 1px dashed rgba(58, 170, 106, 0.35);
-  color: rgba(26, 58, 42, 0.55);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px dashed rgba(58, 170, 106, 0.55);
+  color: #2f4d3c;
+  box-shadow: 0 1px 4px rgba(20, 38, 26, 0.06);
   transition: all 0.22s ease;
 }
 
@@ -276,7 +278,7 @@
 
 .sc-arc-line {
   fill: none;
-  stroke: rgba(58, 170, 106, 0.55);
+  stroke: #ffffff;
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-dasharray: 1;
@@ -831,11 +833,10 @@
 @media (max-width: 549px) {
   .subject-card { height: 175px; }
   .subject-card-skeleton { height: 175px; }
-  .subject-card-title { font-size: 1.25rem; }
-  .subject-card-title-wrap { padding: 16px 14px 0 16px; }
-  .subject-card-arrow { width: 30px; height: 30px; bottom: 10px; left: 10px; }
-  .subject-card-ring  { width: 34px; height: 34px; bottom: 10px; left: 10px; }
-  .subject-card:hover .subject-card-ring { left: calc(100% - 44px); }
+  .subject-card-title { font-size: 1.2rem; }
+  .subject-card-title-wrap { padding: 18px 58px 18px 18px; }
+  .subject-card-arrow { width: 30px; height: 30px; bottom: 14px; right: 14px; left: auto; }
+  .subject-card-ring  { width: 34px; height: 34px; top: 14px; right: 14px; bottom: auto; left: auto; }
 }
 
 /* ════════════════════════════════

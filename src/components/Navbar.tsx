@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { UdarsyLogo } from "./UdarsyLogo";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, LogIn, LayoutGrid, BookOpen, House, CalendarDays, Menu, X, Users, MessageCircle, Share2, Bell, Check, CheckCheck, UserCheck } from "lucide-react";
+import { User, LogIn, LayoutGrid, BookOpen, House, CalendarDays, Menu, X, Users, MessageCircle, Share2, Bell, Check, CheckCheck, UserCheck, FileText } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import api from "@/lib/api";
@@ -391,9 +391,14 @@ export const Navbar = () => {
   }, [pathname]);
 
   const isSettingsPage = pathname?.startsWith('/settings');
+  const isAuthPage =
+    pathname?.startsWith('/login') ||
+    pathname?.startsWith('/signup') ||
+    pathname?.startsWith('/forgot-password') ||
+    pathname?.startsWith('/reset-password');
   const isChatPage = pathname?.startsWith('/profile/chat');
   const isLessonPage = pathname?.startsWith('/lesson/') || pathname?.includes('/lesson/');
-  if (isSettingsPage) return null;
+  if (isSettingsPage || isAuthPage) return null;
 
   const brandHref = isAuthenticated ? "/courses" : "/";
 
@@ -401,6 +406,7 @@ export const Navbar = () => {
     ...(isAuthenticated ? [] : [{ href: "/", label: t('home'), icon: House }]),
     { href: "/courses", label: t('explore'), icon: LayoutGrid },
     { href: "/news", label: t('news'), icon: BookOpen },
+    { href: "/blog", label: locale === 'ar' ? 'المدونة' : 'Blog', icon: FileText },
     { href: "/profile/chat", label: t('chat_room'), icon: MessageCircle },
     ...(isAuthenticated ? [
       { href: "/calendar", label: t('calendar') || "Calendar", icon: CalendarDays },

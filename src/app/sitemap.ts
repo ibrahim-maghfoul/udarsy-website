@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { serverFetch } from "@/lib/serverFetch";
 import { posts as blogPosts } from "@/app/blog/_data";
+import { serviceSlug, namedIdSlug } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
 type NewsItem = { _id: string; slug?: string; updatedAt?: string; createdAt?: string };
 type NewsResponse = { news?: NewsItem[] } | NewsItem[];
-type IdItem = { _id: string };
+type IdItem = { _id: string; slug?: string; title?: string; displayName?: string; fullName?: string; name?: string };
 
 function toSlug(title: string): string {
   const nfd = title.toLowerCase().normalize('NFD');
@@ -194,19 +195,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
 
   const teacherRoutes: MetadataRoute.Sitemap = teacherList.map((t) => ({
-    url: `${SITE_URL}/teacher/${t._id}`,
+    url: `${SITE_URL}${enc(`/teacher/${namedIdSlug(t.displayName || t.fullName || t.name, t._id)}`)}`,
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
   const instructorRoutes: MetadataRoute.Sitemap = instructorList.map((i) => ({
-    url: `${SITE_URL}/instructor/${i._id}`,
+    url: `${SITE_URL}${enc(`/instructor/${namedIdSlug(i.displayName || i.fullName || i.name, i._id)}`)}`,
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
   const serviceRoutes: MetadataRoute.Sitemap = serviceList.map((s) => ({
-    url: `${SITE_URL}/services/${s._id}`,
+    url: `${SITE_URL}${enc(`/services/${serviceSlug(s)}`)}`,
     changeFrequency: "monthly",
     priority: 0.5,
   }));

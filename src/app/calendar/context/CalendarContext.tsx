@@ -68,6 +68,28 @@ function seedEvents(today: Date): CalEvent[] {
   ];
 }
 
+function getBuiltinSchoolVacations(locale: string): CalEvent[] {
+  const lang = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'fr';
+  const rows = [
+    { id: 'vac-2026-1', date: '2026-10-18', endDate: '2026-10-25', fr: "1ère période intermédiaire", ar: "العطلة البينية الأولى", en: "1st Mid-Term Break" },
+    { id: 'vac-2026-2', date: '2026-12-06', endDate: '2026-12-13', fr: "2ème période intermédiaire", ar: "العطلة البينية الثانية", en: "2nd Mid-Term Break" },
+    { id: 'vac-2027-mid', date: '2027-01-24', endDate: '2027-01-31', fr: "Vacances de mi-année scolaire", ar: "عطلة منتصف السنة الدراسية", en: "Mid-Year School Holidays" },
+    { id: 'vac-2027-3', date: '2027-03-21', endDate: '2027-03-28', fr: "3ème période intermédiaire", ar: "العطلة البينية الثالثة", en: "3rd Mid-Term Break" },
+    { id: 'vac-2027-4', date: '2027-05-09', endDate: '2027-05-16', fr: "4ème période intermédiaire", ar: "العطلة البينية الرابعة", en: "4th Mid-Term Break" },
+  ];
+  return rows.map((r) => ({
+    id: r.id,
+    title: r[lang],
+    date: r.date,
+    endDate: r.endDate,
+    allDay: true,
+    category: 'holiday',
+    color: 'teal',
+    isGlobal: true,
+    createdAt: '',
+  }));
+}
+
 export function CalendarProvider({ children }: { children: ReactNode }) {
   const TODAY = new Date(); TODAY.setHours(0,0,0,0);
   const { isAuthenticated } = useAuth();
@@ -78,7 +100,7 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   const [viewDate,     setViewDate]    = useState<Date>(new Date(TODAY));
   const [events,       setEvents]      = useState<CalEvent[]>([]);
   const [todos,        setTodos]       = useState<Todo[]>([]);
-  const [globalEvents, setGlobalEvents]= useState<CalEvent[]>([]);
+  const [globalEvents, setGlobalEvents]= useState<CalEvent[]>(() => getBuiltinSchoolVacations(locale));
   const [showGlobals,  setShowGlobals] = useState(true);
   const [drawerOpen,   setDrawerOpen]  = useState(false);
   const [modal,        setModal]       = useState<ModalState>({ open: false });
@@ -87,15 +109,23 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   const [snacks,       setSnacks]      = useState<{ id:string; title:string; sub?:string; icon?:string }[]>([]);
   const [isLoading,    setIsLoading]   = useState(true);
 
-  // Load user calendar from API
+  // Load Moroccan holidays/vacations for everyone + user calendar when signed in
   useEffect(() => {
-    if (!isAuthenticated) { setIsLoading(false); return; }
     const load = async () => {
+      const builtin = getBuiltinSchoolVacations(locale);
       try {
         setIsLoading(true);
+        const moroccanPromise = calendarService.getMoroccanHolidays(locale).catch(() => [] as CalEvent[]);
+        if (!isAuthenticated) {
+          const moroccan = await moroccanPromise;
+          const seen = new Set(moroccan.map(e => `${e.date}|${e.endDate || ''}`));
+          setGlobalEvents([...moroccan, ...builtin.filter(b => !seen.has(`${b.date}|${b.endDate || ''}`))]);
+          setEvents(seedEvents(TODAY));
+          return;
+        }
         const [calData, moroccan] = await Promise.all([
           calendarService.getCalendar(),
-          calendarService.getMoroccanHolidays(locale),
+          moroccanPromise,
         ]);
         // Use seed events if user has never saved any
         const userEvents = calData.events.length > 0 ? calData.events : seedEvents(TODAY);
@@ -104,16 +134,18 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
         }
         setEvents(userEvents);
         setTodos(calData.todos || []);
-        setGlobalEvents(moroccan);
+        const seen = new Set(moroccan.map(e => `${e.date}|${e.endDate || ''}`));
+        setGlobalEvents([...moroccan, ...builtin.filter(b => !seen.has(`${b.date}|${b.endDate || ''}`))]);
       } catch (err) {
         console.error('Failed to load calendar:', err);
         setEvents(seedEvents(TODAY));
+        setGlobalEvents(builtin);
       } finally {
         setIsLoading(false);
       }
     };
     load();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, locale]);
 
   // ── Events CRUD (optimistic + API) ──────────────────────────────────────────
   const addEvent = useCallback((e: CalEvent) => {

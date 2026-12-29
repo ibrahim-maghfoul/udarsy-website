@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { serverFetch } from "@/lib/serverFetch";
+import { extractObjectId } from "@/lib/slug";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
@@ -18,7 +19,7 @@ type TeacherProfile = {
 };
 
 async function fetchTeacher(id: string): Promise<TeacherProfile | null> {
-  const data = (await serverFetch<Record<string, unknown>>(`/teacher/profiles/${id}`, { revalidate: 3600 })) ?? null;
+  const data = (await serverFetch<Record<string, unknown>>(`/teacher/profiles/${extractObjectId(id)}`, { revalidate: 3600 })) ?? null;
   if (!data) return null;
   return (data.teacher || data) as TeacherProfile;
 }

@@ -13,6 +13,7 @@ import {
   subjectSlug,
   curriculumPath,
 } from "@/services/data";
+import { CoursesPatternBg } from "./CoursesPatternBg";
 
 type OptionItem = { id: string; _id?: string; title: string; slug?: string };
 
@@ -67,13 +68,13 @@ function StepCardBox({
     const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(measure) : null;
     if (ro && el) ro.observe(el);
     const t = window.setTimeout(() => {
-      const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+      if (displayNumber <= 1) return;
       slotRef.current?.scrollIntoView({
         behavior: "smooth",
-        block: isMobile ? "center" : "nearest",
-        inline: isMobile ? "nearest" : "end",
+        block: "center",
+        inline: "center",
       });
-    }, 300);
+    }, 260);
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
@@ -446,8 +447,9 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
     : copy.labels;
 
   return (
-    <div className="min-h-screen flex flex-col justify-start bg-[#f6f8f7] pt-10 md:pt-28 pb-28" dir={isAr ? "rtl" : "ltr"}>
-      <header className="text-center px-4 pb-2 shrink-0">
+    <div className="relative min-h-screen flex flex-col justify-start pt-10 md:pt-28 pb-28 overflow-x-clip" dir={isAr ? "rtl" : "ltr"}>
+      <CoursesPatternBg />
+      <header className="relative z-10 text-center px-4 pb-2 shrink-0">
         <h1 className="text-[clamp(24px,4vw,34px)] font-bold tracking-[-0.02em] text-[#14261a] mb-3.5">
           {copy.heading}
         </h1>
@@ -463,7 +465,7 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
         </ol>
       </header>
 
-      <div className="w-full md:overflow-x-auto [&::-webkit-scrollbar]:hidden md:min-h-[440px] flex items-center">
+      <div className="relative z-10 w-full md:overflow-x-auto [&::-webkit-scrollbar]:hidden md:min-h-[440px] flex items-center">
         <div id="sc-steps" ref={containerRef} className="relative" dir="ltr">
           {connectors.length > 0 && containerSize.w > 0 && (
             <svg

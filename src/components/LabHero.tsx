@@ -2,7 +2,7 @@
 // preload hints reach the browser in the initial SSR response without
 // waiting for hydration.
 import Image from "next/image";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { LabHeroLines } from "@/components/LabHeroLines";
 import { HeroCtas } from "@/components/HeroCtas";
 import { HeroLiteraryWord } from "@/components/HeroLiteraryWord";
@@ -20,30 +20,22 @@ const CARDS = [
 ];
 
 export async function LabHero() {
-  const [t, navT, locale] = await Promise.all([
+  const [t, navT] = await Promise.all([
     getTranslations("LabHero"),
     getTranslations("Navbar"),
-    getLocale(),
   ]);
-  const eyebrow =
-    locale === "ar"
-      ? "دروس، تمارين مصححة وامتحانات للتلاميذ بالمغرب"
-      : locale === "en"
-        ? "Courses, corrected exercises & exams for students in Morocco"
-        : "Cours, exercices corrigés et examens pour les élèves au Maroc";
   const rawWords = t.raw("headline_2_words");
   const cycleWords = Array.isArray(rawWords) && rawWords.length > 0
     ? (rawWords as string[])
     : [t("headline_2")];
 
   return (
-    <section className="hero" aria-labelledby="hero-heading">
+    <section id="lab-hero" className="hero" aria-labelledby="hero-heading">
       <LabHeroLines />
 
       <div className="hero__blob hero__blob--a" aria-hidden="true" />
 
       <div className="hero__inner">
-        <p className="hero__eyebrow">{eyebrow}</p>
         <h1 id="hero-heading" className="hero__headline">
           <span className="hero__headline-first">{t("headline_1")}</span>
           <HeroLiteraryWord words={cycleWords} startDelay={0.32} />

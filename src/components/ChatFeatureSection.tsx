@@ -285,13 +285,17 @@ export const ChatFeatureSection = () => {
       className="relative w-full overflow-hidden"
       style={{ background: "radial-gradient(ellipse at 50% 20%,#0d2018 0%,#060c08 55%,#020604 100%)" }}
     >
-      {/* Globe — desktop, always rendered once section mounts; fades in over 1.4s */}
+      {/* Globe — desktop, pre-mounted for smooth GPU fade-in */}
       <div
         className="hidden md:block absolute inset-0 pointer-events-none z-0"
-        style={{ opacity: showGlobe ? 1 : 0, transition: 'opacity 1.4s ease' }}
+        style={{
+          opacity: showGlobe ? 1 : 0,
+          transition: 'opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'opacity',
+        }}
         aria-hidden="true"
       >
-        {showGlobe && <GlobeSphere bottomMask />}
+        <GlobeSphere bottomMask />
       </div>
 
       {/* Top blend */}
