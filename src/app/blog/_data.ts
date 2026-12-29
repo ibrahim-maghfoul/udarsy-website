@@ -45,7 +45,7 @@ export const posts: BlogPost[] = [
     date: '2025-09-01',
     readTime: '9 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-5375ba96-e690-4941-b932-6d309b5651c9.webp',
+      '/blog/qu-est-ce-que-udarsy.jpeg',
     keywords: [
       'udarsy',
       'يودرسي',
@@ -200,7 +200,7 @@ export const posts: BlogPost[] = [
     date: '2026-12-20',
     readTime: '11 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033636f/cover-f0997faa-a7bd-4ecb-bea7-fff9acbe8acd.webp',
+      '/blog/comment-reussir-son-bac-maroc.jpeg',
     keywords: [
       'bac maroc 2027',
       'réussir baccalauréat maroc',
@@ -337,7 +337,7 @@ export const posts: BlogPost[] = [
     date: '2025-10-01',
     readTime: '9 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336372/cover-90e67a5c-30dd-4233-ba57-ca0653e76ec7.webp',
+      '/blog/cours-gratuits-lycee-maroc.jpeg',
     keywords: [
       'cours gratuits lycée maroc',
       'cours mathématiques maroc',
@@ -456,7 +456,7 @@ export const posts: BlogPost[] = [
     date: '2025-10-15',
     readTime: '8 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336375/cover-6537210e-64a9-4b18-a25c-aabe46bd28f2.webp',
+      '/blog/premiers-pas-sur-udarsy.jpeg',
     keywords: [
       'comment utiliser udarsy',
       'démarrer udarsy',
@@ -580,7 +580,7 @@ export const posts: BlogPost[] = [
     date: '2025-11-01',
     readTime: '7 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336378/cover-fda1db07-ef9b-478a-b564-bbbc1f3ebc8b.webp',
+      '/blog/salles-chat-etude-udarsy.jpeg',
     keywords: [
       'chat étude maroc',
       'groupe révision maroc',
@@ -677,7 +677,7 @@ export const posts: BlogPost[] = [
     date: '2025-11-15',
     readTime: '8 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033637b/cover-38b0e0fc-090f-4e50-beb3-82d339c626e4.webp',
+      '/blog/abonnements-udarsy-gratuit-pro-premium.jpeg',
     keywords: [
       'abonnement udarsy prix',
       'udarsy pro premium',
@@ -792,7 +792,7 @@ export const posts: BlogPost[] = [
     date: '2025-12-01',
     readTime: '9 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033637e/cover-b462e0af-cb05-42f8-b94f-f927383490db.webp',
+      '/blog/devenir-enseignant-instructeur-udarsy.jpeg',
     keywords: [
       'devenir enseignant udarsy',
       'instructeur plateforme maroc',
@@ -906,7 +906,7 @@ export const posts: BlogPost[] = [
     date: '2025-12-15',
     readTime: '6 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336381/cover-53ea023d-0363-4995-8142-91fbb4ec8e89.webp',
+      '/blog/cours-hors-ligne-telechargement.jpeg',
     keywords: [
       'cours hors ligne maroc',
       'télécharger cours PDF maroc',
@@ -1003,7 +1003,7 @@ export const posts: BlogPost[] = [
     date: '2026-01-10',
     readTime: '7 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8c9b343850b0336384/cover-25127d83-25da-46ab-8b58-98b33a7d4263.webp',
+      '/blog/hub-contributions-communaute.jpeg',
     keywords: [
       'contributions udarsy',
       'partager fiches révision maroc',
@@ -1111,7 +1111,7 @@ export const posts: BlogPost[] = [
     date: '2026-01-20',
     readTime: '7 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8c9b343850b0336387/cover-edfb4bb5-7b9c-4cea-ac15-4aa1f92a49ed.webp',
+      '/blog/calendrier-scolaire-maroc-2025-2026.jpeg',
     keywords: [
       'calendrier scolaire maroc 2025-2026',
       'vacances scolaires maroc',
@@ -1230,7 +1230,7 @@ export const posts: BlogPost[] = [
     date: '2026-09-01',
     readTime: '6 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-e1eb5505-115e-4e43-8a8a-660e39e9045b.webp',
+      '/blog/calendrier-scolaire-maroc-2026-2027.jpeg',
     keywords: [
       'vacances scolaires maroc 2026-2027',
       'calendrier scolaire maroc 2026-2027',
@@ -1245,34 +1245,49 @@ export const posts: BlogPost[] = [
       },
       {
         type: 'h2',
-        text: 'Dates des vacances scolaires au Maroc 2026-2027',
+        text: 'Dates des vacances scolaires au Maroc 2026-2027 (Décision ministérielle n° 047.26)',
       },
       {
         type: 'ul',
         items: [
-          '1ère période intermédiaire (Vacances d’automne) : du dimanche 18 octobre au dimanche 25 octobre 2026',
-          '2ème période intermédiaire : du dimanche 6 décembre au dimanche 13 décembre 2026',
-          'Vacances de mi-année scolaire : du dimanche 24 janvier au dimanche 31 janvier 2027',
-          '3ème période intermédiaire (Printemps) : du dimanche 21 mars au dimanche 28 mars 2027',
-          '4ème période intermédiaire : du dimanche 9 mai au dimanche 16 mai 2027',
+          '1ère période intermédiaire (Automne) : du dimanche 18 octobre au dimanche 25 octobre 2026 (8 jours — reprise le lundi 26 octobre)',
+          '2ème période intermédiaire (Hiver) : du dimanche 6 décembre au dimanche 13 décembre 2026 (8 jours — reprise le lundi 14 décembre)',
+          'Vacances de fin du 1er semestre (Mi-année) : du dimanche 24 janvier au dimanche 31 janvier 2027 (8 jours — reprise le lundi 1er février)',
+          '3ème période intermédiaire (Printemps) : du dimanche 21 mars au dimanche 28 mars 2027 (8 jours — reprise le lundi 29 mars)',
+          '4ème période intermédiaire : du dimanche 9 mai au dimanche 16 mai 2027 (8 jours — reprise le lundi 17 mai)',
         ],
       },
       {
         type: 'h2',
-        text: 'Jours fériés nationaux et religieux 2026-2027',
+        text: 'Jours fériés nationaux (élèves dispensés de cours)',
       },
       {
         type: 'ul',
         items: [
-          'Fête de l’Unité : samedi 31 octobre 2026',
-          'Anniversaire de la Marche Verte : vendredi 6 novembre 2026',
-          'Fête de l’Indépendance : mercredi 18 novembre 2026',
-          'Nouvel An grégorien : vendredi 1er janvier 2027',
-          'Manifeste de l’Indépendance : lundi 11 janvier 2027',
-          'Nouvel An amazigh (Yennayer) : jeudi 14 janvier 2027',
-          'Fête du Travail : samedi 1er mai 2027',
-          'Fêtes religieuses (Aïd Al-Fitr, Aïd Al-Adha, 1er Moharram) : selon l’observation du croissant lunaire',
+          'Fête de l’Unité (Aïd Al Wahda) : samedi 31 octobre 2026 (1 jour)',
+          'Anniversaire de la Marche Verte : vendredi 6 novembre 2026 (1 jour)',
+          'Fête de l’Indépendance : mercredi 18 novembre 2026 (1 jour)',
+          'Nouvel An grégorien : vendredi 1er janvier 2027 (1 jour)',
+          'Manifeste de l’Indépendance : lundi 11 janvier 2027 (1 jour)',
+          'Nouvel An amazigh (Id Yennayer) : jeudi 14 janvier 2027 (1 jour)',
+          'Fête du Travail : samedi 1er mai 2027 (1 jour)',
         ],
+      },
+      {
+        type: 'h2',
+        text: 'Fêtes religieuses 2026-2027 (dates prévisionnelles)',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Aïd Al-Fitr (29 Ramadan – 2 Chaoual 1448) : estimé autour de mars 2027 (3 à 4 jours de congé)',
+          'Aïd Al-Adha (9 – 11 Dhou Al-Hijja 1448) : estimé à la mi-mai 2027 (3 jours de congé)',
+          '1er Moharram (Nouvel An Hégirien 1449) : estimé début juin 2027 (1 jour)',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Note : les dates exactes des fêtes religieuses sont confirmées officiellement par le Ministère des Habous et des Affaires islamiques à l’approche de chaque événement.',
       },
       {
         type: 'h2',

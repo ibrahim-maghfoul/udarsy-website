@@ -607,13 +607,21 @@ export default function OnboardingPage() {
                                         <button
                                             type="button"
                                             onClick={async () => {
+                                                // If the user hasn't finished registering/onboarding, cancel and delete the incomplete account.
+                                                if (!pathOnly && !alreadyOnboarded) {
+                                                    try {
+                                                        await api.delete("/user/profile");
+                                                    } catch (e) {
+                                                        console.error("Failed to cancel incomplete registration:", e);
+                                                    }
+                                                }
                                                 await logout();
                                                 router.replace("/");
                                             }}
-                                            className="py-2.5 px-5 rounded-[10px] border border-[#7C8C82]/60 text-[#17261F] font-bold text-sm hover:bg-green/5 transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                                            className="py-2.5 px-5 rounded-[10px] border border-[#7C8C82]/60 text-[#17261F] font-bold text-sm hover:bg-red-50 hover:border-red-300 hover:text-red-700 transition-all flex items-center justify-center gap-1.5 active:scale-95"
                                         >
                                             <ChevronLeft size={16} />
-                                            Back
+                                            Cancel
                                         </button>
                                         <button
                                             onClick={handleStep0Next}

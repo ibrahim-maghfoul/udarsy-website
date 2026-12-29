@@ -3,30 +3,52 @@
 import { useEffect, useRef } from "react";
 
 const SIZE = 56;
-const FLIP_COOLDOWN_MS = 650;
+const FLIP_DURATION_MS = 950;
+const PAUSE_BETWEEN_MS = 220;
+const ACTIVE_WALKERS = 4;
 
-interface TriangleEntry {
-  element: SVGPolygonElement;
-  x: number;
-  y: number;
+interface TriangleEdge {
   axisX: number;
   axisY: number;
-  flipped: boolean;
-  lastToggle: number;
+  origin: string;
+  normalX: number;
+  normalY: number;
 }
 
-function getGreen(x: number, y: number, offset: number) {
+interface TriangleCell {
+  element: SVGPolygonElement;
+  points: string;
+  x: number;
+  y: number;
+  lightness: number;
+  edges: TriangleEdge[];
+}
+
+interface Walker {
+  current: TriangleCell;
+  prev: TriangleCell | null;
+  lastEdgeIdx: number;
+  overlay: SVGPolygonElement;
+  timerId: number | null;
+  token: number;
+}
+
+function baseLightness(x: number, y: number, offset: number) {
   const wave =
     Math.sin(x * 0.18 + y * 0.12) * 2.5 +
     Math.cos(y * 0.15 - x * 0.08) * 2;
-  const lightness = Math.max(68, Math.min(85, 77 + wave + offset));
-  return `hsl(140, 42%, ${lightness}%)`;
+  return Math.max(68, Math.min(85, 77 + wave + offset));
+}
+
+function colorForLightness(l: number) {
+  return `hsl(140, 42%, ${l.toFixed(1)}%)`;
 }
 
 /**
- * Optimized interactive equilateral triangle mosaic background.
- * Uses CSS transitions and event-driven updates (no busy rAF loop)
- * so triangles fold cleanly over neighbors without jank or fast-hover noise.
+ * Ultra-lightweight equilateral triangle mosaic background.
+ * - Static base grid has ZERO will-change / transform / filter layers.
+ * - Exactly 4 independent overlay triangles flip continuously across random
+ *   edges onto on-screen neighbors, replacing the color underneath on landing.
  */
 export function CoursesPatternBg() {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -39,90 +61,187 @@ export function CoursesPatternBg() {
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    let triangles: TriangleEntry[] = [];
-    const timeouts = new Set<number>();
+    let cells: TriangleCell[] = [];
+    let walkers: Walker[] = [];
+    let viewWidth = 0;
+    let viewHeight = 0;
+    let destroyed = false;
 
-    const setFlipped = (tri: TriangleEntry, next: boolean, now: number) => {
-      if (tri.flipped === next) return;
-      if (now - tri.lastToggle < FLIP_COOLDOWN_MS) return;
-
-      tri.flipped = next;
-      tri.lastToggle = now;
-
-      if (next) {
-        // Move to end of SVG first, then trigger the flip on the next frame
-        // so the browser animates the opening transition instead of snapping.
-        svg.appendChild(tri.element);
-        requestAnimationFrame(() => {
-          if (!tri.flipped) return;
-          tri.element.style.transform = `rotate3d(${tri.axisX}, ${tri.axisY}, 0, 180deg)`;
-          tri.element.style.filter =
-            "brightness(0.86) drop-shadow(0 5px 8px rgba(20, 48, 30, 0.16))";
-        });
-      } else {
-        tri.element.style.transform = `rotate3d(${tri.axisX}, ${tri.axisY}, 0, 0deg)`;
-        tri.element.style.filter = "";
-      }
-    };
-
-    const addTriangle = (
-      points: Array<[number, number]>,
-      color: string,
-      edge: [[number, number], [number, number]]
-    ) => {
-      const polygon = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "polygon"
+    const isOnScreen = (c: TriangleCell) => {
+      const margin = SIZE * 0.55;
+      return (
+        c.x >= margin &&
+        c.x <= viewWidth - margin &&
+        c.y >= margin &&
+        c.y <= viewHeight - margin
       );
-      polygon.setAttribute("points", points.map((p) => p.join(",")).join(" "));
-      polygon.setAttribute("fill", color);
-      polygon.setAttribute("stroke", "none");
-
-      const centerX = (points[0][0] + points[1][0] + points[2][0]) / 3;
-      const centerY = (points[0][1] + points[1][1] + points[2][1]) / 3;
-
-      const [h1, h2] = edge;
-      const dx = h2[0] - h1[0];
-      const dy = h2[1] - h1[1];
-      const len = Math.hypot(dx, dy) || 1;
-      const axisX = dx / len;
-      const axisY = dy / len;
-
-      const minX = Math.min(...points.map((p) => p[0]));
-      const minY = Math.min(...points.map((p) => p[1]));
-      const boxWidth = Math.max(...points.map((p) => p[0])) - minX || 1;
-      const boxHeight = Math.max(...points.map((p) => p[1])) - minY || 1;
-      const hingeX = (h1[0] + h2[0]) / 2 - minX;
-      const hingeY = (h1[1] + h2[1]) / 2 - minY;
-
-      polygon.style.transformOrigin = `${(hingeX / boxWidth) * 100}% ${
-        (hingeY / boxHeight) * 100
-      }%`;
-
-      svg.appendChild(polygon);
-
-      triangles.push({
-        element: polygon,
-        x: centerX,
-        y: centerY,
-        axisX,
-        axisY,
-        flipped: false,
-        lastToggle: 0,
-      });
     };
 
-    const createTriangles = () => {
+    const isOccupied = (cell: TriangleCell, self: Walker) =>
+      walkers.some((w) => w !== self && (w.current === cell || w.prev === cell));
+
+    const pickAdjacentStep = (
+      cell: TriangleCell,
+      walker: Walker
+    ): { edgeIdx: number; target: TriangleCell } | null => {
+      // Collect ALL true edge-adjacent on-screen neighbors except the previous triangle.
+      // Checking `other === walker.prev` prevents going back, while keeping every other
+      // direction equally likely (true random walk).
+      const options: Array<{ edgeIdx: number; target: TriangleCell }> = [];
+      for (let edgeIdx = 0; edgeIdx < 3; edgeIdx++) {
+        const edge = cell.edges[edgeIdx];
+        const targetX = cell.x + edge.normalX * SIZE * 0.577;
+        const targetY = cell.y + edge.normalY * SIZE * 0.577;
+        let best: TriangleCell | null = null;
+        let bestDist = SIZE * 0.45;
+        for (const other of cells) {
+          if (other === cell || other === walker.prev || !isOnScreen(other)) continue;
+          if (isOccupied(other, walker)) continue;
+          const d = Math.hypot(other.x - targetX, other.y - targetY);
+          if (d < bestDist) {
+            bestDist = d;
+            best = other;
+          }
+        }
+        if (best) options.push({ edgeIdx, target: best });
+      }
+      if (options.length === 0) return null;
+      return options[Math.floor(Math.random() * options.length)];
+    };
+
+    const stepWalker = (walker: Walker) => {
+      if (destroyed || cells.length < ACTIVE_WALKERS + 2) return;
+      const myToken = ++walker.token;
+
+      const cur = walker.current;
+      const move = pickAdjacentStep(cur, walker);
+      if (!move) {
+        // Reached a corner/edge with no free adjacent neighbor (other than prev); jump to a free on-screen cell.
+        const pool = cells.filter(
+          (c) => isOnScreen(c) && c !== cur && c !== walker.prev && !isOccupied(c, walker)
+        );
+        if (pool.length === 0) return;
+        walker.current = pool[Math.floor(Math.random() * pool.length)];
+        walker.prev = null;
+        walker.lastEdgeIdx = -1;
+        walker.timerId = window.setTimeout(() => {
+          if (walker.token === myToken) stepWalker(walker);
+        }, PAUSE_BETWEEN_MS);
+        return;
+      }
+
+      const { edgeIdx, target } = move;
+      walker.lastEdgeIdx = edgeIdx;
+      const edge = cur.edges[edgeIdx];
+
+      // Always make the landed triangle visibly darker or lighter than the target it flips onto.
+      const delta = 7 + Math.random() * 4;
+      const clampedLightness =
+        target.lightness >= 76
+          ? Math.max(60, target.lightness - delta)
+          : target.lightness <= 68
+          ? Math.min(88, target.lightness + delta)
+          : target.lightness + (Math.random() > 0.5 ? delta : -delta);
+      const newColor = colorForLightness(clampedLightness);
+
+      const ov = walker.overlay;
+      ov.setAttribute("points", cur.points);
+      ov.setAttribute("fill", newColor);
+      ov.style.transition = "none";
+      ov.style.transformOrigin = edge.origin;
+      ov.style.transform = `rotate3d(${edge.axisX}, ${edge.axisY}, 0, 0deg)`;
+      ov.style.opacity = "1";
+
+      requestAnimationFrame(() => {
+        if (destroyed || walker.token !== myToken) return;
+        ov.style.transition = `transform ${FLIP_DURATION_MS}ms cubic-bezier(.22, .8, .25, 1)`;
+        ov.style.transform = `rotate3d(${edge.axisX}, ${edge.axisY}, 0, 180deg)`;
+      });
+
+      walker.timerId = window.setTimeout(() => {
+        if (destroyed || walker.token !== myToken) return;
+        // Replace target's static shade in place — no extra polygons stacked.
+        target.lightness = clampedLightness;
+        target.element.setAttribute("fill", newColor);
+        ov.style.opacity = "0";
+        ov.style.transition = "none";
+        ov.style.transform = "";
+
+        walker.prev = cur;
+        walker.current = target;
+        walker.timerId = window.setTimeout(() => {
+          if (walker.token === myToken) stepWalker(walker);
+        }, PAUSE_BETWEEN_MS);
+      }, FLIP_DURATION_MS + 30);
+    };
+
+    const cleanupWalkers = () => {
+      for (const w of walkers) {
+        if (w.timerId !== null) clearTimeout(w.timerId);
+        w.overlay.remove();
+      }
+      walkers = [];
+    };
+
+    const createMosaic = () => {
+      cleanupWalkers();
       svg.innerHTML = "";
-      triangles = [];
+      cells = [];
 
       const width = svg.clientWidth || window.innerWidth;
       const height = svg.clientHeight || window.innerHeight;
+      viewWidth = width;
+      viewHeight = height;
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const staticLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      const activeLayer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      svg.appendChild(staticLayer);
+      svg.appendChild(activeLayer);
 
       const triHeight = (SIZE * Math.sqrt(3)) / 2;
       const cols = Math.ceil(width / SIZE) + 2;
       const rows = Math.ceil(height / triHeight) + 2;
+
+      const addCell = (pts: Array<[number, number]>, lightness: number) => {
+        const pointsStr = pts.map((p) => p.join(",")).join(" ");
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        poly.setAttribute("points", pointsStr);
+        poly.setAttribute("fill", colorForLightness(lightness));
+        staticLayer.appendChild(poly);
+
+        const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
+        const cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+        const minX = Math.min(pts[0][0], pts[1][0], pts[2][0]);
+        const minY = Math.min(pts[0][1], pts[1][1], pts[2][1]);
+        const boxW = Math.max(pts[0][0], pts[1][0], pts[2][0]) - minX || 1;
+        const boxH = Math.max(pts[0][1], pts[1][1], pts[2][1]) - minY || 1;
+
+        const pairs: Array<[[number, number], [number, number]]> = [
+          [pts[0], pts[1]],
+          [pts[1], pts[2]],
+          [pts[2], pts[0]],
+        ];
+        const edges: TriangleEdge[] = pairs.map(([h1, h2]) => {
+          const dx = h2[0] - h1[0];
+          const dy = h2[1] - h1[1];
+          const len = Math.hypot(dx, dy) || 1;
+          const mx = (h1[0] + h2[0]) / 2;
+          const my = (h1[1] + h2[1]) / 2;
+          const nx = mx - cx;
+          const ny = my - cy;
+          const nLen = Math.hypot(nx, ny) || 1;
+          return {
+            axisX: dx / len,
+            axisY: dy / len,
+            origin: `${((mx - minX) / boxW) * 100}% ${((my - minY) / boxH) * 100}%`,
+            normalX: nx / nLen,
+            normalY: ny / nLen,
+          };
+        });
+
+        cells.push({ element: poly, points: pointsStr, x: cx, y: cy, lightness, edges });
+      };
 
       for (let y = -1; y < rows; y++) {
         const y0 = y * triHeight;
@@ -139,81 +258,103 @@ export function CoursesPatternBg() {
           ];
           const botRight: [number, number] = [botMid[0] + SIZE, y1];
 
-          const shade1 = (Math.random() - 0.5) * 5;
-          const shade2 = (Math.random() - 0.5) * 5;
+          addCell([topLeft, topRight, botMid], baseLightness(x, y, (Math.random() - 0.5) * 5));
+          addCell([topRight, botRight, botMid], baseLightness(x + 0.5, y, (Math.random() - 0.5) * 5));
+        }
+      }
 
-          addTriangle(
-            [topLeft, topRight, botMid],
-            getGreen(x, y, shade1),
-            [topLeft, botMid]
-          );
-          addTriangle(
-            [topRight, botRight, botMid],
-            getGreen(x + 0.5, y, shade2),
-            [topRight, botMid]
-          );
+      if (!prefersReducedMotion) {
+        const pool = cells.filter(isOnScreen);
+        const count = Math.min(ACTIVE_WALKERS, pool.length);
+        for (let i = 0; i < count; i++) {
+          const startCell = pool[Math.floor(((i + 0.5) / count) * pool.length)];
+          const overlay = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+          overlay.setAttribute("class", "courses-mosaic-walker");
+          overlay.style.opacity = "0";
+          activeLayer.appendChild(overlay);
+
+          const walker: Walker = {
+            current: startCell,
+            prev: null,
+            lastEdgeIdx: -1,
+            overlay,
+            timerId: null,
+            token: 0,
+          };
+          walkers.push(walker);
+          walker.timerId = window.setTimeout(() => stepWalker(walker), i * 280);
         }
       }
     };
 
-    // Ambient random hypotenuse flips across the mosaic
-    const ambientInterval = prefersReducedMotion
-      ? 0
-      : window.setInterval(() => {
-          if (triangles.length === 0) return;
-          const batch = 2 + Math.floor(Math.random() * 3); // 2–4 triangles at a time
-          for (let i = 0; i < batch; i++) {
-            const tri = triangles[Math.floor(Math.random() * triangles.length)];
-            if (!tri || tri.flipped) continue;
+    const handleBackgroundClick = (e: MouseEvent) => {
+      if (destroyed || walkers.length === 0 || cells.length === 0) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest("button, a, input, select, textarea, nav, header, section, #sc-steps")) {
+        return;
+      }
+      const rect = svg.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      if (clickX < 0 || clickY < 0 || clickX > rect.width || clickY > rect.height) return;
 
-            const now = performance.now();
-            setFlipped(tri, true, now);
-
-            const t = window.setTimeout(() => {
-              timeouts.delete(t);
-              setFlipped(tri, false, performance.now());
-            }, 900 + Math.random() * 1100);
-            timeouts.add(t);
+      // Find clicked triangle: exact SVG hit first, otherwise closest centroid to pointer
+      let cell: TriangleCell | null = null;
+      if (targetEl instanceof SVGPolygonElement) {
+        cell = cells.find((c) => c.element === targetEl) ?? null;
+      }
+      if (!cell) {
+        let bestDist = SIZE * 0.9;
+        for (const c of cells) {
+          if (!isOnScreen(c)) continue;
+          const d = Math.hypot(c.x - clickX, c.y - clickY);
+          if (d < bestDist) {
+            bestDist = d;
+            cell = c;
           }
-        }, 380);
+        }
+      }
+      if (!cell || walkers.some((w) => w.current === cell)) return;
 
-    createTriangles();
+      // Retask one of the 4 walkers immediately (token invalidates any in-flight rAF/timeout)
+      const walker = walkers[Math.floor(Math.random() * walkers.length)];
+      walker.token++;
+      if (walker.timerId !== null) clearTimeout(walker.timerId);
+      walker.overlay.style.opacity = "0";
+      walker.overlay.style.transition = "none";
+      walker.overlay.style.transform = "";
+      walker.prev = null;
+      walker.lastEdgeIdx = -1;
+      walker.current = cell;
+      stepWalker(walker);
+    };
 
-    window.addEventListener("resize", createTriangles, { passive: true });
+    createMosaic();
+    window.addEventListener("click", handleBackgroundClick);
+    window.addEventListener("resize", createMosaic, { passive: true });
 
     return () => {
-      if (ambientInterval) clearInterval(ambientInterval);
-      timeouts.forEach((t) => clearTimeout(t));
-      window.removeEventListener("resize", createTriangles);
+      destroyed = true;
+      cleanupWalkers();
+      window.removeEventListener("click", handleBackgroundClick);
+      window.removeEventListener("resize", createMosaic);
     };
   }, []);
 
   return (
     <div
       aria-hidden="true"
-      className="absolute inset-0 pointer-events-none overflow-hidden z-0"
+      className="fixed inset-0 overflow-hidden z-0 cursor-pointer"
       style={{ background: "#dff3e5", perspective: "1400px" }}
     >
       <style>{`
-        .courses-mosaic-svg {
-          transform-style: preserve-3d;
-        }
-        .courses-mosaic-svg polygon {
+        .courses-mosaic-walker {
           transform-box: fill-box;
-          transform-style: preserve-3d;
           backface-visibility: visible;
           will-change: transform;
-          transition:
-            transform 460ms cubic-bezier(.22, .8, .25, 1),
-            filter 320ms ease;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .courses-mosaic-svg polygon {
-            transition: none;
-          }
         }
       `}</style>
-      <svg ref={svgRef} className="courses-mosaic-svg w-full h-full block" />
+      <svg ref={svgRef} className="w-full h-full block" />
     </div>
   );
 }

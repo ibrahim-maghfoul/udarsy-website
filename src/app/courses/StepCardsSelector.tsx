@@ -44,10 +44,11 @@ function StepCardBox({
 }: StepCardBoxProps) {
   const slotRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
+  const hasScrolledRef = useRef(false);
   // When a card is no longer the active last card, slim its width down on desktop
   const cardWidth = isLast
-    ? (step === 0 ? 220 : step === 1 ? 236 : 300)
-    : (step === 0 ? 176 : step === 1 ? 190 : 220);
+    ? (step === 0 ? 280 : step === 1 ? 260 : 300)
+    : (step === 0 ? 186 : step === 1 ? 196 : 220);
   const [dims, setDims] = useState<{ w: number; h: number }>({ w: cardWidth, h: 0 });
   const [active, setActive] = useState(false);
 
@@ -67,20 +68,34 @@ function StepCardBox({
     const el = cardRef.current;
     const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(measure) : null;
     if (ro && el) ro.observe(el);
-    const t = window.setTimeout(() => {
-      if (displayNumber <= 1) return;
-      slotRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-        inline: "center",
-      });
-    }, 260);
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
-      window.clearTimeout(t);
     };
   }, [measure]);
+
+  // Auto-scroll ONCE after fetched options finish rendering so layout never bounces or glitches
+  useEffect(() => {
+    if (displayNumber <= 1 || loading || !isLast || options.length === 0 || hasScrolledRef.current) return;
+    hasScrolledRef.current = true;
+    let raf2 = 0;
+    const t = window.setTimeout(() => {
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          slotRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+            inline: "center",
+          });
+        });
+      });
+      return () => cancelAnimationFrame(raf1);
+    }, 240);
+    return () => {
+      window.clearTimeout(t);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [displayNumber, loading, isLast, options.length]);
 
   const { w, h } = dims;
   const m = h / 2;
@@ -439,6 +454,13 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
     };
   }, [measureConnectors]);
 
+  // Only shrink a card AFTER the next card has actually appeared with content (not while still loading).
+  const isCardActive = (idx: number) => {
+    if (idx === cards.length - 1) return true;
+    const next = cards[idx + 1];
+    return idx === cards.length - 2 && next.loading && next.options.length === 0;
+  };
+
   const pathPills = implicitGuidance
     ? [pickedSchool?.title, pickedLevel?.title, undefined]
     : [pickedSchool?.title, pickedLevel?.title, pickedGuidance?.title, undefined];
@@ -447,9 +469,9 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
     : copy.labels;
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-start pt-10 md:pt-28 pb-28 overflow-x-clip" dir={isAr ? "rtl" : "ltr"}>
+    <div className="relative min-h-screen flex flex-col justify-center items-center pt-24 md:pt-28 pb-20 overflow-x-clip" dir={isAr ? "rtl" : "ltr"}>
       <CoursesPatternBg />
-      <header className="relative z-10 text-center px-4 pb-2 shrink-0">
+      <header className="relative z-10 text-center px-4 pb-2 shrink-0 w-full max-w-2xl mx-auto">
         <h1 className="text-[clamp(24px,4vw,34px)] font-bold tracking-[-0.02em] text-[#14261a] mb-3.5">
           {copy.heading}
         </h1>
@@ -465,7 +487,7 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
         </ol>
       </header>
 
-      <div className="relative z-10 w-full md:overflow-x-auto [&::-webkit-scrollbar]:hidden md:min-h-[440px] flex items-center">
+      <div className="relative z-10 w-full md:overflow-x-auto [&::-webkit-scrollbar]:hidden flex items-center justify-center">
         <div id="sc-steps" ref={containerRef} className="relative" dir="ltr">
           {connectors.length > 0 && containerSize.w > 0 && (
             <svg
@@ -476,7 +498,9 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
               {connectors.map((c) => (
                 <g key={c.id}>
                   <path d={c.topD} pathLength={1} className="sc-arc-line" />
+                  <path d={c.topD} pathLength={1} className="sc-arc-dash" />
                   <path d={c.botD} pathLength={1} className="sc-arc-line" />
+                  <path d={c.botD} pathLength={1} className="sc-arc-dash" />
                 </g>
               ))}
             </svg>
@@ -490,7 +514,7 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
               options={c.options}
               loading={c.loading}
               selectedId={c.selectedId}
-              isLast={idx === cards.length - 1}
+              isLast={isCardActive(idx)}
               onPick={c.onPick}
               onRewind={c.onRewind}
               onCardRef={(el) => {

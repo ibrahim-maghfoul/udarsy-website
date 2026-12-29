@@ -14,7 +14,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-09-01',
     readTime: '9 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-5375ba96-e690-4941-b932-6d309b5651c9.webp',
+      '/blog/qu-est-ce-que-udarsy.jpeg',
     keywords: ['udarsy', 'educational platform morocco', 'online courses morocco'],
     blocks: [
       {
@@ -58,7 +58,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-09-15',
     readTime: '11 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033636f/cover-f0997faa-a7bd-4ecb-bea7-fff9acbe8acd.webp',
+      '/blog/comment-reussir-son-bac-maroc.jpeg',
     keywords: ['bac morocco 2025', 'pass baccalaureate morocco', 'bac revision morocco'],
     blocks: [
       {
@@ -102,7 +102,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-10-01',
     readTime: '9 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336372/cover-90e67a5c-30dd-4233-ba57-ca0653e76ec7.webp',
+      '/blog/cours-gratuits-lycee-maroc.jpeg',
     keywords: ['free high school courses morocco', 'math courses morocco', 'physics morocco'],
     blocks: [
       {
@@ -152,7 +152,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-10-15',
     readTime: '8 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336375/cover-6537210e-64a9-4b18-a25c-aabe46bd28f2.webp',
+      '/blog/premiers-pas-sur-udarsy.jpeg',
     keywords: ['how to use udarsy', 'getting started udarsy', 'create udarsy account'],
     blocks: [
       {
@@ -196,7 +196,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-11-01',
     readTime: '7 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336378/cover-fda1db07-ef9b-478a-b564-bbbc1f3ebc8b.webp',
+      '/blog/salles-chat-etude-udarsy.jpeg',
     keywords: ['study chat morocco', 'revision group morocco', 'udarsy chat'],
     blocks: [
       {
@@ -243,7 +243,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-11-15',
     readTime: '8 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033637b/cover-38b0e0fc-090f-4e50-beb3-82d339c626e4.webp',
+      '/blog/abonnements-udarsy-gratuit-pro-premium.jpeg',
     keywords: ['udarsy subscription price', 'udarsy pro premium', 'educational platform pricing morocco'],
     blocks: [
       {
@@ -288,7 +288,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-12-01',
     readTime: '9 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033637e/cover-b462e0af-cb05-42f8-b94f-f927383490db.webp',
+      '/blog/devenir-enseignant-instructeur-udarsy.jpeg',
     keywords: ['become teacher udarsy', 'instructor platform morocco', 'share courses morocco'],
     blocks: [
       {
@@ -330,7 +330,7 @@ export const enPosts: BlogPost[] = [
     date: '2025-12-15',
     readTime: '6 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336381/cover-53ea023d-0363-4995-8142-91fbb4ec8e89.webp',
+      '/blog/cours-hors-ligne-telechargement.jpeg',
     keywords: ['offline courses morocco', 'download PDF courses morocco', 'udarsy offline'],
     blocks: [
       {
@@ -377,7 +377,7 @@ export const enPosts: BlogPost[] = [
     date: '2026-01-10',
     readTime: '7 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8c9b343850b0336384/cover-25127d83-25da-46ab-8b58-98b33a7d4263.webp',
+      '/blog/hub-contributions-communaute.jpeg',
     keywords: ['udarsy contributions', 'share revision notes morocco', 'student leaderboard morocco'],
     blocks: [
       {
@@ -425,7 +425,7 @@ export const enPosts: BlogPost[] = [
     date: '2026-01-20',
     readTime: '7 min',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8c9b343850b0336387/cover-edfb4bb5-7b9c-4cea-ac15-4aa1f92a49ed.webp',
+      '/blog/calendrier-scolaire-maroc-2025-2026.jpeg',
     keywords: ['moroccan school calendar 2025-2026', 'school holidays morocco', 'bac dates morocco 2026'],
     blocks: [
       {
@@ -469,7 +469,7 @@ export const enPosts: BlogPost[] = [
     tags: ['moroccan school calendar 2026-2027', 'school holidays morocco', 'bac 2027'],
     date: '2026-09-01',
     readTime: '5 min',
-    coverImage: 'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-e1eb5505-115e-4e43-8a8a-660e39e9045b.webp',
+    coverImage: '/blog/calendrier-scolaire-maroc-2026-2027.jpeg',
     keywords: ['moroccan school calendar 2026-2027', 'school holidays morocco 2026 2027', 'bac morocco 2027'],
     blocks: [
       {
@@ -478,17 +478,49 @@ export const enPosts: BlogPost[] = [
       },
       {
         type: 'h2',
-        text: '2026-2027 School Holiday Periods in Morocco',
+        text: '2026-2027 School Holiday Periods in Morocco (Ministerial Decision No. 047.26)',
       },
       {
         type: 'ul',
         items: [
-          '1st Mid-Term Break (Autumn): Oct 18 – Oct 25, 2026',
-          '2nd Mid-Term Break: Dec 6 – Dec 13, 2026',
-          'Mid-Year School Holidays: Jan 24 – Jan 31, 2027',
-          '3rd Mid-Term Break (Spring): Mar 21 – Mar 28, 2027',
-          '4th Mid-Term Break: May 9 – May 16, 2027',
+          '1st Mid-Term Break (Autumn): Sunday Oct 18 – Sunday Oct 25, 2026 (8 days — classes resume Monday Oct 26)',
+          '2nd Mid-Term Break (Winter): Sunday Dec 6 – Sunday Dec 13, 2026 (8 days — classes resume Monday Dec 14)',
+          'Mid-Year School Holidays: Sunday Jan 24 – Sunday Jan 31, 2027 (8 days — classes resume Monday Feb 1)',
+          '3rd Mid-Term Break (Spring): Sunday Mar 21 – Sunday Mar 28, 2027 (8 days — classes resume Monday Mar 29)',
+          '4th Mid-Term Break: Sunday May 9 – Sunday May 16, 2027 (8 days — classes resume Monday May 17)',
         ],
+      },
+      {
+        type: 'h2',
+        text: 'Official National Public Holidays (no school)',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Unity Day (Aïd Al Wahda): Saturday Oct 31, 2026 (1 day)',
+          'Green March Anniversary: Friday Nov 6, 2026 (1 day)',
+          'Independence Day: Wednesday Nov 18, 2026 (1 day)',
+          'Gregorian New Year: Friday Jan 1, 2027 (1 day)',
+          'Independence Manifesto Day: Monday Jan 11, 2027 (1 day)',
+          'Amazigh New Year (Id Yennayer): Thursday Jan 14, 2027 (1 day)',
+          'Labor Day: Saturday May 1, 2027 (1 day)',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Religious Holidays 2026-2027 (estimated lunar dates)',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Eid Al-Fitr (29 Ramadan – 2 Shawwal 1448): expected around March 2027 (3–4 days off)',
+          'Eid Al-Adha (9 – 11 Dhu Al-Hijjah 1448): expected mid-May 2027 (3 days off)',
+          '1st Muharram (Islamic New Year 1449): expected early June 2027 (1 day off)',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Note: Exact religious holiday dates are confirmed by the Moroccan Ministry of Habous and Islamic Affairs based on lunar sighting.',
       },
       {
         type: 'cta',

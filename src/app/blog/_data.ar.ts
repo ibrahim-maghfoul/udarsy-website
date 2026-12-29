@@ -14,7 +14,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-09-01',
     readTime: '9 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-5375ba96-e690-4941-b932-6d309b5651c9.webp',
+      '/blog/qu-est-ce-que-udarsy.jpeg',
     keywords: ['أدارسي', 'منصة تعليمية المغرب', 'دروس مجانية المغرب'],
     blocks: [
       {
@@ -58,7 +58,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-09-15',
     readTime: '11 دقيقة',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033636f/cover-f0997faa-a7bd-4ecb-bea7-fff9acbe8acd.webp',
+      '/blog/comment-reussir-son-bac-maroc.jpeg',
     keywords: ['باكالوريا المغرب 2025', 'النجاح في الباكالوريا', 'مراجعة الباك المغرب'],
     blocks: [
       {
@@ -102,7 +102,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-10-01',
     readTime: '9 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336372/cover-90e67a5c-30dd-4233-ba57-ca0653e76ec7.webp',
+      '/blog/cours-gratuits-lycee-maroc.jpeg',
     keywords: ['دروس مجانية ثانوي المغرب', 'دروس رياضيات المغرب', 'فيزياء وكيمياء المغرب'],
     blocks: [
       {
@@ -152,7 +152,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-10-15',
     readTime: '8 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336375/cover-6537210e-64a9-4b18-a25c-aabe46bd28f2.webp',
+      '/blog/premiers-pas-sur-udarsy.jpeg',
     keywords: ['كيفية استخدام أدارسي', 'البدء مع أدارسي', 'إنشاء حساب أدارسي'],
     blocks: [
       {
@@ -196,7 +196,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-11-01',
     readTime: '7 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336378/cover-fda1db07-ef9b-478a-b564-bbbc1f3ebc8b.webp',
+      '/blog/salles-chat-etude-udarsy.jpeg',
     keywords: ['دردشة دراسة المغرب', 'مجموعة مراجعة المغرب', 'أدارسي شات'],
     blocks: [
       {
@@ -243,7 +243,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-11-15',
     readTime: '8 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033637b/cover-38b0e0fc-090f-4e50-beb3-82d339c626e4.webp',
+      '/blog/abonnements-udarsy-gratuit-pro-premium.jpeg',
     keywords: ['سعر اشتراك أدارسي', 'أدارسي برو بريميوم', 'تسعير منصة تعليمية المغرب'],
     blocks: [
       {
@@ -288,7 +288,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-12-01',
     readTime: '9 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b033637e/cover-b462e0af-cb05-42f8-b94f-f927383490db.webp',
+      '/blog/devenir-enseignant-instructeur-udarsy.jpeg',
     keywords: ['أصبح أستاذاً على أدارسي', 'مدرب منصة تعليمية المغرب', 'مشاركة الدروس المغرب'],
     blocks: [
       {
@@ -330,7 +330,7 @@ export const arPosts: BlogPost[] = [
     date: '2025-12-15',
     readTime: '6 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8b9b343850b0336381/cover-53ea023d-0363-4995-8142-91fbb4ec8e89.webp',
+      '/blog/cours-hors-ligne-telechargement.jpeg',
     keywords: ['دروس بدون إنترنت المغرب', 'تحميل دروس PDF المغرب', 'أدارسي أوفلاين'],
     blocks: [
       {
@@ -377,7 +377,7 @@ export const arPosts: BlogPost[] = [
     date: '2026-01-10',
     readTime: '7 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8c9b343850b0336384/cover-25127d83-25da-46ab-8b58-98b33a7d4263.webp',
+      '/blog/hub-contributions-communaute.jpeg',
     keywords: ['مساهمات أدارسي', 'مشاركة ملخصات المراجعة المغرب', 'لوحة المتصدرين المغرب'],
     blocks: [
       {
@@ -425,7 +425,7 @@ export const arPosts: BlogPost[] = [
     date: '2026-01-20',
     readTime: '7 دقائق',
     coverImage:
-      'https://files.udarsy.com/uploads/blog/6a0e3e8c9b343850b0336387/cover-edfb4bb5-7b9c-4cea-ac15-4aa1f92a49ed.webp',
+      '/blog/calendrier-scolaire-maroc-2025-2026.jpeg',
     keywords: ['التقويم المدرسي المغربي 2025-2026', 'عطل مدرسية المغرب', 'تواريخ الباك المغرب 2026'],
     blocks: [
       {
@@ -469,7 +469,7 @@ export const arPosts: BlogPost[] = [
     tags: ['التقويم المدرسي 2026-2027', 'العطل المدرسية المغرب', 'الدخول المدرسي 2026', 'الباكالوريا 2027'],
     date: '2026-09-01',
     readTime: '5 د',
-    coverImage: 'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-e1eb5505-115e-4e43-8a8a-660e39e9045b.webp',
+    coverImage: '/blog/calendrier-scolaire-maroc-2026-2027.jpeg',
     keywords: ['التقويم المدرسي المغرب 2026-2027', 'العطل المدرسية بالمغرب 2026 2027', 'الدخول المدرسي 2026'],
     blocks: [
       {
@@ -478,33 +478,49 @@ export const arPosts: BlogPost[] = [
       },
       {
         type: 'h2',
-        text: 'لائحة العطل المدرسية بالمغرب 2026-2027',
+        text: 'لائحة العطل المدرسية بالمغرب 2026-2027 (المقرر الوزاري رقم 047.26)',
       },
       {
         type: 'ul',
         items: [
-          'العطلة البينية الأولى: من الأحد 18 أكتوبر إلى الأحد 25 أكتوبر 2026',
-          'العطلة البينية الثانية: من الأحد 6 دجنبر إلى الأحد 13 دجنبر 2026',
-          'عطلة منتصف السنة الدراسية: من الأحد 24 يناير إلى الأحد 31 يناير 2027',
-          'العطلة البينية الثالثة: من الأحد 21 مارس إلى الأحد 28 مارس 2027',
-          'العطلة البينية الرابعة: من الأحد 9 ماي إلى الأحد 16 ماي 2027',
+          'العطلة البينية الأولى (الخريف): من الأحد 18 أكتوبر إلى الأحد 25 أكتوبر 2026 (8 أيام — استئناف الدراسة الإثنين 26 أكتوبر)',
+          'العطلة البينية الثانية (الشتاء): من الأحد 6 دجنبر إلى الأحد 13 دجنبر 2026 (8 أيام — استئناف الدراسة الإثنين 14 دجنبر)',
+          'عطلة منتصف السنة الدراسية: من الأحد 24 يناير إلى الأحد 31 يناير 2027 (8 أيام — استئناف الدراسة الإثنين 1 فبراير)',
+          'العطلة البينية الثالثة (الربيع): من الأحد 21 مارس إلى الأحد 28 مارس 2027 (8 أيام — استئناف الدراسة الإثنين 29 مارس)',
+          'العطلة البينية الرابعة: من الأحد 9 ماي إلى الأحد 16 ماي 2027 (8 أيام — استئناف الدراسة الإثنين 17 ماي)',
         ],
       },
       {
         type: 'h2',
-        text: 'الأعياد الوطنية والدينية 2026-2027',
+        text: 'الأعياد الوطنية والرسمية (توقف عن الدراسة)',
       },
       {
         type: 'ul',
         items: [
-          'عيد الوحدة: السبت 31 أكتوبر 2026',
-          'ذكرى المسيرة الخضراء: الجمعة 6 نونبر 2026',
-          'عيد الاستقلال: الأربعاء 18 نونبر 2026',
-          'رأس السنة الميلادية: الجمعة 1 يناير 2027',
-          'تقديم وثيقة الاستقلال: الإثنين 11 يناير 2027',
-          'رأس السنة الأمازيغية: الخميس 14 يناير 2027',
-          'عيد الشغل: السبت 1 ماي 2027',
+          'عيد الوحدة: السبت 31 أكتوبر 2026 (يوم واحد)',
+          'ذكرى المسيرة الخضراء: الجمعة 6 نونبر 2026 (يوم واحد)',
+          'عيد الاستقلال: الأربعاء 18 نونبر 2026 (يوم واحد)',
+          'رأس السنة الميلادية: الجمعة 1 يناير 2027 (يوم واحد)',
+          'ذكرى تقديم وثيقة الاستقلال: الإثنين 11 يناير 2027 (يوم واحد)',
+          'رأس السنة الأمازيغية (إيض يناير): الخميس 14 يناير 2027 (يوم واحد)',
+          'عيد الشغل: السبت 1 ماي 2027 (يوم واحد)',
         ],
+      },
+      {
+        type: 'h2',
+        text: 'الأعياد الدينية 2026-2027 (تواريخ تقريبية حسب رؤية الهلال)',
+      },
+      {
+        type: 'ul',
+        items: [
+          'عيد الفطر (29 رمضان – 2 شوال 1448): متوقع في شهر مارس 2027 (3 إلى 4 أيام عطلة)',
+          'عيد الأضحى المبارك (9 – 11 ذي الحجة 1448): متوقع في منتصف ماي 2027 (3 أيام عطلة)',
+          'فاتح محرم (رأس السنة الهجرية 1449): متوقع بداية يونيو 2027 (يوم واحد)',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'ملاحظة: يتم تحديد التواريخ الرسمية النهائية للأعياد الدينية عبر بلاغ وزارة الأوقاف والشؤون الإسلامية عند اقتراب كل مناسبة.',
       },
       {
         type: 'cta',

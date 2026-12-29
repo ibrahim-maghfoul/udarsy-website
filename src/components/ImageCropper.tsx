@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { X, Check, ZoomIn, RotateCcw, Loader2 } from 'lucide-react';
+import { X, Check, RotateCcw, Loader2 } from 'lucide-react';
 
 interface ImageCropperProps {
     image: string;
@@ -11,28 +11,30 @@ interface ImageCropperProps {
     onCropSave: (croppedImage: Blob) => void;
 }
 
-interface Rect { left: number; top: number; width: number; height: number }
-interface Vec2 { x: number; y: number }
+interface Rect { x: number; y: number; w: number; h: number }
 interface Size { w: number; h: number }
 
-function clamp(v: number, lo: number, hi: number) { return Math.max(lo, Math.min(hi, v)); }
+type DragMode = 'move' | 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
+
+const MIN_CROP = 56;
+
+function clamp(v: number, lo: number, hi: number) {
+    return Math.max(lo, Math.min(hi, v));
+}
 
 async function exportCrop(
     imgEl: HTMLImageElement,
-    base: Rect,
-    rendered: Rect,
+    imgRect: Rect,
+    cropRect: Rect,
     rotation: number,
 ): Promise<Blob | null> {
     const nW = imgEl.naturalWidth;
     const nH = imgEl.naturalHeight;
+    const sx = nW / imgRect.w;
+    const sy = nH / imgRect.h;
 
-    // Scale: container-pixel → natural-pixel
-    const sx = nW / rendered.width;
-    const sy = nH / rendered.height;
-
-    // Output canvas covers exactly the crop frame at full natural resolution
-    const outW = Math.round(base.width * sx);
-    const outH = Math.round(base.height * sy);
+    const outW = Math.max(1, Math.round(cropRect.w * sx));
+    const outH = Math.max(1, Math.round(cropRect.h * sy));
 
     const canvas = document.createElement('canvas');
     canvas.width = outW;
@@ -40,20 +42,18 @@ async function exportCrop(
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, outW, outH);
     ctx.save();
 
-    // Map: container-pixel → output-pixel  (origin = crop frame top-left)
     ctx.scale(sx, sy);
-    ctx.translate(-base.left, -base.top);
+    ctx.translate(-cropRect.x, -cropRect.y);
 
-    // Draw image at its rendered position, with rotation around its own center
-    const cx = rendered.left + rendered.width / 2;
-    const cy = rendered.top + rendered.height / 2;
+    const cx = imgRect.x + imgRect.w / 2;
+    const cy = imgRect.y + imgRect.h / 2;
     ctx.translate(cx, cy);
     if (rotation !== 0) ctx.rotate((rotation * Math.PI) / 180);
-    ctx.drawImage(imgEl, -rendered.width / 2, -rendered.height / 2, rendered.width, rendered.height);
+    ctx.drawImage(imgEl, -imgRect.w / 2, -imgRect.h / 2, imgRect.w, imgRect.h);
 
     ctx.restore();
 
@@ -63,108 +63,153 @@ async function exportCrop(
 }
 
 const ImageCropper: React.FC<ImageCropperProps> = ({ image, onClose, onCropSave }) => {
-    const containerRef = useRef<HTMLDivElement>(null);
+    const stageRef = useRef<HTMLDivElement>(null);
     const imgRef = useRef<HTMLImageElement>(null);
 
     const [natural, setNatural] = useState<Size>({ w: 1, h: 1 });
-    const [cSize, setCSize] = useState<Size>({ w: 0, h: 0 });
+    const [stageSize, setStageSize] = useState<Size>({ w: 0, h: 0 });
     const [imageLoaded, setImageLoaded] = useState(false);
-    const [zoom, setZoom] = useState(1);
-    const [pan, setPan] = useState<Vec2>({ x: 0, y: 0 });
+    const [crop, setCrop] = useState<Rect>({ x: 0, y: 0, w: 0, h: 0 });
     const [rotation, setRotation] = useState(0);
     const [isSaving, setIsSaving] = useState(false);
     const [mounted, setMounted] = useState(false);
 
-    // Portal target only exists in the browser
     useEffect(() => { setMounted(true); }, []);
 
-    // Track container dimensions with ResizeObserver.
-    // Depends on `mounted` so it (re)attaches after the portal renders the container —
-    // otherwise the ref is null on first run and the size stays 0 (image renders at 0×0).
     useEffect(() => {
-        const el = containerRef.current;
+        const el = stageRef.current;
         if (!el) return;
-        // Measure synchronously so the frame is correct on first paint
         const rect = el.getBoundingClientRect();
-        if (rect.width > 0) setCSize({ w: rect.width, h: rect.height });
+        if (rect.width > 0 && rect.height > 0) setStageSize({ w: rect.width, h: rect.height });
         const ro = new ResizeObserver(([e]) => {
-            const { width, height } = e.contentRect;
-            setCSize({ w: width, h: height });
+            setStageSize({ w: e.contentRect.width, h: e.contentRect.height });
         });
         ro.observe(el);
         return () => ro.disconnect();
     }, [mounted]);
 
+    // Fit full image cleanly inside the stage (contain mode) so you see dark outside & light inside the crop rectangle
+    const imgRect: Rect = (() => {
+        if (!imageLoaded || stageSize.w === 0 || stageSize.h === 0) {
+            return { x: 0, y: 0, w: 0, h: 0 };
+        }
+        const pad = 16;
+        const availW = Math.max(10, stageSize.w - pad * 2);
+        const availH = Math.max(10, stageSize.h - pad * 2);
+        const scale = Math.min(availW / natural.w, availH / natural.h);
+        const w = natural.w * scale;
+        const h = natural.h * scale;
+        return {
+            x: (stageSize.w - w) / 2,
+            y: (stageSize.h - h) / 2,
+            w,
+            h,
+        };
+    })();
+
+    // Initialize default crop rectangle to 80% of the fitted image (centered)
+    useEffect(() => {
+        if (imgRect.w === 0 || imgRect.h === 0) return;
+        const side = Math.min(imgRect.w, imgRect.h) * 0.85;
+        setCrop({
+            x: imgRect.x + (imgRect.w - side) / 2,
+            y: imgRect.y + (imgRect.h - side) / 2,
+            w: side,
+            h: side,
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [imageLoaded, stageSize.w, stageSize.h, natural.w, natural.h]);
+
     const onImgLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
         const el = e.currentTarget;
         setNatural({ w: el.naturalWidth, h: el.naturalHeight });
         setImageLoaded(true);
-        setZoom(1);
-        setPan({ x: 0, y: 0 });
+        setRotation(0);
     }, []);
 
-    // Crop frame: always a 1:1 square, centered in the container
-    const side = Math.min(cSize.w, cSize.h);
-    const base: Rect = (cSize.w > 0 && imageLoaded)
-        ? { left: (cSize.w - side) / 2, top: (cSize.h - side) / 2, width: side, height: side }
-        : { left: 0, top: 0, width: 0, height: 0 };
+    // Drag state for moving or resizing any edge/corner of the crop rectangle
+    const dragRef = useRef<{
+        mode: DragMode;
+        x0: number;
+        y0: number;
+        crop0: Rect;
+    } | null>(null);
 
-    // Image rect at zoom=1 — sized to "cover" the square frame (no letterboxing)
-    const imgBase: Rect = (() => {
-        if (base.width === 0) return { left: 0, top: 0, width: 0, height: 0 };
-        const scale = side / Math.min(natural.w, natural.h);
-        const w = natural.w * scale;
-        const h = natural.h * scale;
-        return { left: base.left + (side - w) / 2, top: base.top + (side - h) / 2, width: w, height: h };
-    })();
-
-    // Current rendered image rect (accounting for zoom and pan)
-    const rendered: Rect = {
-        left: imgBase.left - (imgBase.width * (zoom - 1)) / 2 + pan.x,
-        top: imgBase.top - (imgBase.height * (zoom - 1)) / 2 + pan.y,
-        width: imgBase.width * zoom,
-        height: imgBase.height * zoom,
-    };
-
-    const applyClamp = useCallback(
-        (raw: Vec2, z: number): Vec2 => {
-            if (base.width === 0) return { x: 0, y: 0 };
-            // Keep the image covering the square frame at all times
-            const mx = Math.max(0, (imgBase.width * z - base.width) / 2);
-            const my = Math.max(0, (imgBase.height * z - base.height) / 2);
-            return { x: clamp(raw.x, -mx, mx), y: clamp(raw.y, -my, my) };
-        },
-        [base.width, imgBase.width, imgBase.height],
-    );
-
-    // Pointer-based drag (works for mouse and touch)
-    const drag = useRef<{ x0: number; y0: number; px0: number; py0: number } | null>(null);
-
-    const onPtrDown = (e: React.PointerEvent) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x0: e.clientX, y0: e.clientY, px0: pan.x, py0: pan.y };
+    const startDrag = (mode: DragMode) => (e: React.PointerEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        dragRef.current = {
+            mode,
+            x0: e.clientX,
+            y0: e.clientY,
+            crop0: { ...crop },
+        };
     };
 
     const onPtrMove = (e: React.PointerEvent) => {
-        if (!drag.current) return;
-        setPan(applyClamp(
-            { x: drag.current.px0 + e.clientX - drag.current.x0, y: drag.current.py0 + e.clientY - drag.current.y0 },
-            zoom,
-        ));
+        const d = dragRef.current;
+        if (!d || imgRect.w === 0) return;
+        e.preventDefault();
+
+        const dx = e.clientX - d.x0;
+        const dy = e.clientY - d.y0;
+        const minX = imgRect.x;
+        const minY = imgRect.y;
+        const maxX = imgRect.x + imgRect.w;
+        const maxY = imgRect.y + imgRect.h;
+
+        let { x, y, w, h } = d.crop0;
+
+        if (d.mode === 'move') {
+            x = clamp(x + dx, minX, maxX - w);
+            y = clamp(y + dy, minY, maxY - h);
+        } else {
+            const left0 = x;
+            const top0 = y;
+            const right0 = x + w;
+            const bottom0 = y + h;
+
+            let left = left0;
+            let top = top0;
+            let right = right0;
+            let bottom = bottom0;
+
+            if (d.mode.includes('w')) left = clamp(left0 + dx, minX, right0 - MIN_CROP);
+            if (d.mode.includes('e')) right = clamp(right0 + dx, left0 + MIN_CROP, maxX);
+            if (d.mode.includes('n')) top = clamp(top0 + dy, minY, bottom0 - MIN_CROP);
+            if (d.mode.includes('s')) bottom = clamp(bottom0 + dy, top0 + MIN_CROP, maxY);
+
+            x = left;
+            y = top;
+            w = right - left;
+            h = bottom - top;
+        }
+
+        setCrop({ x, y, w, h });
     };
 
-    const onPtrUp = () => { drag.current = null; };
+    const onPtrUp = () => {
+        dragRef.current = null;
+    };
 
-    const onZoomChange = (z: number) => {
-        setZoom(z);
-        setPan(prev => applyClamp(prev, z));
+    const handleReset = () => {
+        setRotation(0);
+        if (imgRect.w === 0) return;
+        const side = Math.min(imgRect.w, imgRect.h) * 0.85;
+        setCrop({
+            x: imgRect.x + (imgRect.w - side) / 2,
+            y: imgRect.y + (imgRect.h - side) / 2,
+            w: side,
+            h: side,
+        });
     };
 
     const handleSave = async () => {
-        if (isSaving || !imgRef.current || !imageLoaded || cSize.w === 0) return;
+        if (isSaving || !imgRef.current || !imageLoaded || crop.w === 0) return;
         setIsSaving(true);
         try {
-            const blob = await exportCrop(imgRef.current, base, rendered, rotation);
+            const blob = await exportCrop(imgRef.current, imgRect, crop, rotation);
             if (blob) onCropSave(blob);
             else alert('فشل في قص الصورة.\nFailed to crop image.');
         } catch {
@@ -174,7 +219,7 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ image, onClose, onCropSave 
         }
     };
 
-    const ready = cSize.w > 0 && imageLoaded && base.width > 0;
+    const ready = imageLoaded && imgRect.w > 0 && crop.w > 0;
 
     if (!mounted) return null;
 
@@ -184,37 +229,54 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ image, onClose, onCropSave 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto"
-            style={{ background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(8px)' }}
+            style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)' }}
             onClick={onClose}
         >
             <motion.div
-                initial={{ opacity: 0, scale: 0.92, y: 16 }}
+                initial={{ opacity: 0, scale: 0.94, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.92, y: 16 }}
+                exit={{ opacity: 0, scale: 0.94, y: 12 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                className="bg-white rounded-[10px] w-full max-w-md my-auto shadow-2xl shadow-green/10 border border-green/10 relative overflow-hidden"
+                className="bg-[#141715] rounded-[14px] w-full max-w-lg my-auto shadow-2xl border border-white/10 relative overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="px-5 pt-5 pb-3 flex items-center justify-between">
-                    <h3 className="text-base font-black text-dark tracking-tight">قص الصورة</h3>
-                    <button
-                        onClick={onClose}
-                        aria-label="إغلاق"
-                        className="w-8 h-8 rounded-full bg-green/8 flex items-center justify-center text-green hover:bg-green/15 transition-colors"
-                    >
-                        <X size={14} />
-                    </button>
+                <div className="px-5 py-3.5 flex items-center justify-between border-b border-white/10">
+                    <h3 className="text-sm font-bold text-white tracking-tight">قص الصورة</h3>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setRotation((r) => (r + 90) % 360)}
+                            aria-label="تدوير 90°"
+                            title="تدوير 90°"
+                            className="h-8 px-2.5 rounded-full bg-white/10 text-white/90 hover:bg-white/20 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+                        >
+                            <RotateCcw size={13} />
+                            90°
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleReset}
+                            className="h-8 px-2.5 rounded-full bg-white/10 text-white/80 hover:bg-white/20 transition-colors text-xs font-semibold"
+                        >
+                            إعادة
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="إغلاق"
+                            className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-white/20 transition-colors"
+                        >
+                            <X size={15} />
+                        </button>
+                    </div>
                 </div>
 
-                {/* Body: crop stage (left) + horizontal sliders (right) */}
-                <div className="px-5 pb-3 flex gap-4 items-center">
-                {/* Crop stage */}
+                {/* Mobile-style crop stage: dark outside, bright inside, draggable edges & corners */}
                 <div
-                    ref={containerRef}
-                    className="relative aspect-square w-1/2 max-w-[240px] shrink-0 select-none cursor-grab active:cursor-grabbing rounded-[10px] overflow-hidden"
-                    style={{ background: '#f0f0f0', touchAction: 'none' }}
-                    onPointerDown={onPtrDown}
+                    ref={stageRef}
+                    className="relative w-full h-[360px] sm:h-[400px] bg-black select-none overflow-hidden"
+                    style={{ touchAction: 'none' }}
                     onPointerMove={onPtrMove}
                     onPointerUp={onPtrUp}
                     onPointerCancel={onPtrUp}
@@ -228,93 +290,85 @@ const ImageCropper: React.FC<ImageCropperProps> = ({ image, onClose, onCropSave 
                         draggable={false}
                         style={{
                             position: 'absolute',
-                            left: rendered.left,
-                            top: rendered.top,
-                            width: rendered.width,
-                            height: rendered.height,
+                            left: imgRect.x,
+                            top: imgRect.y,
+                            width: imgRect.w,
+                            height: imgRect.h,
                             maxWidth: 'none',
                             maxHeight: 'none',
                             transform: rotation !== 0 ? `rotate(${rotation}deg)` : undefined,
                             transformOrigin: 'center center',
                             pointerEvents: 'none',
                             userSelect: 'none',
-                            willChange: 'transform, left, top',
                         }}
                     />
 
-                    {ready && (
-                        <>
-                            <div style={{ position: 'absolute', left: 0, top: 0, width: cSize.w, height: base.top, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
-                            <div style={{ position: 'absolute', left: 0, top: base.top + base.height, width: cSize.w, height: cSize.h - base.top - base.height, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
-                            <div style={{ position: 'absolute', left: 0, top: base.top, width: base.left, height: base.height, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
-                            <div style={{ position: 'absolute', left: base.left + base.width, top: base.top, width: cSize.w - base.left - base.width, height: base.height, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
-                        </>
-                    )}
-
+                    {/* Darkened outer area + bright inner crop rectangle */}
                     {ready && (
                         <div
+                            onPointerDown={startDrag('move')}
                             style={{
                                 position: 'absolute',
-                                left: base.left,
-                                top: base.top,
-                                width: base.width,
-                                height: base.height,
+                                left: crop.x,
+                                top: crop.y,
+                                width: crop.w,
+                                height: crop.h,
+                                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.58)',
+                                border: '1.5px solid rgba(255, 255, 255, 0.92)',
+                                cursor: 'move',
                                 boxSizing: 'border-box',
-                                border: '1.5px solid rgba(255,255,255,0.85)',
-                                pointerEvents: 'none',
                             }}
                         >
-                            <div style={{ position: 'absolute', left: '33.33%', top: 0, width: 1, height: '100%', background: 'rgba(255,255,255,0.25)' }} />
-                            <div style={{ position: 'absolute', left: '66.66%', top: 0, width: 1, height: '100%', background: 'rgba(255,255,255,0.25)' }} />
-                            <div style={{ position: 'absolute', top: '33.33%', left: 0, width: '100%', height: 1, background: 'rgba(255,255,255,0.25)' }} />
-                            <div style={{ position: 'absolute', top: '66.66%', left: 0, width: '100%', height: 1, background: 'rgba(255,255,255,0.25)' }} />
+                            {/* Rule of thirds grid */}
+                            <div style={{ position: 'absolute', left: '33.33%', top: 0, width: 1, height: '100%', background: 'rgba(255,255,255,0.28)', pointerEvents: 'none' }} />
+                            <div style={{ position: 'absolute', left: '66.66%', top: 0, width: 1, height: '100%', background: 'rgba(255,255,255,0.28)', pointerEvents: 'none' }} />
+                            <div style={{ position: 'absolute', top: '33.33%', left: 0, width: '100%', height: 1, background: 'rgba(255,255,255,0.28)', pointerEvents: 'none' }} />
+                            <div style={{ position: 'absolute', top: '66.66%', left: 0, width: '100%', height: 1, background: 'rgba(255,255,255,0.28)', pointerEvents: 'none' }} />
+
+                            {/* Edge drag zones */}
+                            <div onPointerDown={startDrag('n')} style={{ position: 'absolute', left: 16, right: 16, top: -6, height: 12, cursor: 'ns-resize' }} />
+                            <div onPointerDown={startDrag('s')} style={{ position: 'absolute', left: 16, right: 16, bottom: -6, height: 12, cursor: 'ns-resize' }} />
+                            <div onPointerDown={startDrag('w')} style={{ position: 'absolute', top: 16, bottom: 16, left: -6, width: 12, cursor: 'ew-resize' }} />
+                            <div onPointerDown={startDrag('e')} style={{ position: 'absolute', top: 16, bottom: 16, right: -6, width: 12, cursor: 'ew-resize' }} />
+
+                            {/* Visible edge pills */}
+                            <div style={{ position: 'absolute', left: '50%', top: -2, transform: 'translateX(-50%)', width: 28, height: 4, borderRadius: 2, background: '#ffffff', pointerEvents: 'none' }} />
+                            <div style={{ position: 'absolute', left: '50%', bottom: -2, transform: 'translateX(-50%)', width: 28, height: 4, borderRadius: 2, background: '#ffffff', pointerEvents: 'none' }} />
+                            <div style={{ position: 'absolute', top: '50%', left: -2, transform: 'translateY(-50%)', width: 4, height: 28, borderRadius: 2, background: '#ffffff', pointerEvents: 'none' }} />
+                            <div style={{ position: 'absolute', top: '50%', right: -2, transform: 'translateY(-50%)', width: 4, height: 28, borderRadius: 2, background: '#ffffff', pointerEvents: 'none' }} />
+
+                            {/* Bold corner L-brackets */}
+                            <div onPointerDown={startDrag('nw')} style={{ position: 'absolute', left: -3, top: -3, width: 22, height: 22, borderTop: '4px solid #3aaa6a', borderLeft: '4px solid #3aaa6a', cursor: 'nwse-resize', boxSizing: 'border-box' }} />
+                            <div onPointerDown={startDrag('ne')} style={{ position: 'absolute', right: -3, top: -3, width: 22, height: 22, borderTop: '4px solid #3aaa6a', borderRight: '4px solid #3aaa6a', cursor: 'nesw-resize', boxSizing: 'border-box' }} />
+                            <div onPointerDown={startDrag('sw')} style={{ position: 'absolute', left: -3, bottom: -3, width: 22, height: 22, borderBottom: '4px solid #3aaa6a', borderLeft: '4px solid #3aaa6a', cursor: 'nesw-resize', boxSizing: 'border-box' }} />
+                            <div onPointerDown={startDrag('se')} style={{ position: 'absolute', right: -3, bottom: -3, width: 22, height: 22, borderBottom: '4px solid #3aaa6a', borderRight: '4px solid #3aaa6a', cursor: 'nwse-resize', boxSizing: 'border-box' }} />
                         </div>
                     )}
                 </div>
 
-                {/* Sliders (right of the image) */}
-                <div className="flex-1 min-w-0 space-y-4">
-                    <div className="space-y-1.5">
-                        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider text-dark/50">
-                            <span className="flex items-center gap-1.5"><ZoomIn size={11} className="text-green" /> Zoom</span>
-                            <span className="text-green">{Math.round(zoom * 100)}%</span>
-                        </div>
-                        <input
-                            type="range" value={zoom} min={1} max={3} step={0.05}
-                            onChange={(e) => onZoomChange(Number(e.target.value))}
-                            className="w-full h-1 bg-green/10 rounded-full appearance-none cursor-pointer accent-green"
-                        />
+                {/* Hint + actions */}
+                <div className="px-5 py-3.5 border-t border-white/10 space-y-3">
+                    <p className="text-[11px] text-white/55 text-center">
+                        اسحب حواف أو زوايا المربع لتحديد الجزء المطلوب، أو اسحب المربع لتحريكه
+                    </p>
+                    <div className="flex gap-2.5">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="flex-1 py-2.5 bg-white/10 text-white/85 font-bold rounded-[10px] hover:bg-white/15 transition-colors text-sm"
+                        >
+                            إلغاء
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSave}
+                            disabled={isSaving || !ready}
+                            className="flex-1 py-2.5 bg-green text-white font-bold rounded-[10px] hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+                        >
+                            {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Check size={14} />}
+                            {isSaving ? '...' : 'حفظ'}
+                        </button>
                     </div>
-                    <div className="space-y-1.5">
-                        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-wider text-dark/50">
-                            <span className="flex items-center gap-1.5"><RotateCcw size={11} className="text-green" /> Rotation</span>
-                            <span className="text-green">{rotation}°</span>
-                        </div>
-                        <input
-                            type="range" value={rotation} min={0} max={360} step={1}
-                            onChange={(e) => setRotation(Number(e.target.value))}
-                            className="w-full h-1 bg-green/10 rounded-full appearance-none cursor-pointer accent-green"
-                        />
-                    </div>
-                </div>
-                </div>
-
-                {/* Actions */}
-                <div className="px-5 pb-5 pt-2 flex gap-2">
-                    <button
-                        onClick={onClose}
-                        className="flex-1 py-2.5 bg-green/5 text-dark/70 font-bold rounded-[10px] hover:bg-green/10 transition-colors text-sm"
-                    >
-                        إلغاء
-                    </button>
-                    <button
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        className="flex-1 py-2.5 bg-green text-white font-bold rounded-[10px] hover:shadow-xl hover:shadow-green/20 active:scale-95 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-60"
-                    >
-                        {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Check size={14} />}
-                        {isSaving ? '...' : 'حفظ'}
-                    </button>
                 </div>
             </motion.div>
         </motion.div>,

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     title: 'Blog Udarsy — Guides et Conseils Éducatifs',
     description:
       "Tout ce qu'il faut savoir pour réussir au Maroc : BAC, méthodes de révision et fonctionnalités de la plateforme.",
-    images: [{ url: 'https://files.udarsy.com/uploads/blog/6a0e3e8a9b343850b033636c/cover-5375ba96-e690-4941-b932-6d309b5651c9.webp', width: 1200, height: 630, alt: 'Blog Udarsy' }],
+    images: [{ url: '/blog/qu-est-ce-que-udarsy.jpeg', width: 1024, height: 1024, alt: 'Blog Udarsy' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -33,24 +33,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/blog' },
 };
 
-// 6-column Bento layout patterns with varied widths and heights (zero orphan gaps for 10 items)
-const BENTO_SLOTS: Array<{
-  span: string;
-  horizontal?: boolean;
-  tall?: boolean;
-  direction: 'left' | 'right' | 'bottom';
-}> = [
-  { span: 'lg:col-span-4 lg:row-span-2', tall: true, direction: 'left' },
-  { span: 'lg:col-span-2 lg:row-span-2', tall: true, direction: 'right' },
-  { span: 'lg:col-span-2 lg:row-span-2', tall: true, direction: 'left' },
-  { span: 'lg:col-span-4 lg:row-span-1', horizontal: true, direction: 'right' },
-  { span: 'lg:col-span-2 lg:row-span-1', direction: 'bottom' },
-  { span: 'lg:col-span-2 lg:row-span-1', direction: 'right' },
-  { span: 'lg:col-span-3 lg:row-span-2', tall: true, direction: 'left' },
-  { span: 'lg:col-span-3 lg:row-span-1', horizontal: true, direction: 'right' },
-  { span: 'lg:col-span-3 lg:row-span-1', horizontal: true, direction: 'bottom' },
-  { span: 'lg:col-span-6 lg:row-span-1', horizontal: true, direction: 'bottom' },
-];
+// Normal compact 3-column grid (uniform cards, image fully visible on top, titles never clipped).
 
 export default async function BlogPage() {
   const [t, locale] = await Promise.all([
@@ -115,19 +98,19 @@ export default async function BlogPage() {
               <article className="blog-contour-card">
                 <Link
                   href={`/blog/${featured.slug}`}
-                  className="blog-contour-inner group grid md:grid-cols-12 gap-5 items-center p-3.5 md:p-4"
+                  className="blog-contour-inner group flex flex-col sm:flex-row gap-5 items-stretch p-3.5 md:p-4"
                 >
-                  <div className="md:col-span-6 relative aspect-[16/9] max-h-[220px] rounded-xl overflow-hidden bg-[#f5f5f7]">
+                  <div className="relative w-full sm:w-[220px] aspect-square shrink-0 rounded-xl overflow-hidden bg-white">
                     <Image
                       src={featured.coverImage ?? '/placeholder-blog.jpg'}
                       alt={featured.title}
                       fill
                       className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                      sizes="(max-width: 768px) 100vw, 480px"
+                      sizes="(max-width: 640px) 100vw, 220px"
                       priority
                     />
                   </div>
-                  <div className="md:col-span-6 flex flex-col gap-2.5 px-1 md:px-2">
+                  <div className="flex-1 flex flex-col justify-center gap-2.5 px-1 md:px-2 min-w-0">
                     <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73]">
                       <span className="text-green">{featured.category}</span>
                       <span aria-hidden="true">·</span>
@@ -151,92 +134,71 @@ export default async function BlogPage() {
             </section>
           )}
 
-          {/* ── Varied Bento Article Grid ── */}
+          {/* ── Article Grid ── */}
           {rest.length > 0 && (
             <section aria-label={t('all_articles')} className="py-10">
               <h2 className="text-[20px] md:text-[22px] font-semibold tracking-[-0.02em] text-[#1d1d1f] mb-6">
                 {t('all_articles')}
               </h2>
               <ul
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 lg:auto-rows-[165px] gap-4 list-none p-0"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 list-none p-0 items-stretch"
                 role="list"
               >
-                {rest.map((post, index) => {
-                  const slot = BENTO_SLOTS[index % BENTO_SLOTS.length];
-                  const isHorizontal = !!slot.horizontal;
+                {rest.map((post, index) => (
+                  <BentoGridItem
+                    key={post.slug}
+                    className="flex flex-col"
+                    direction="bottom"
+                    delay={Math.min(index * 0.06, 0.3)}
+                  >
+                    <article className="blog-contour-card h-full w-full">
+                      <Link
+                        href={`/blog/${post.slug}`}
+                        className="blog-contour-inner group flex flex-col h-full w-full"
+                      >
+                        <div className="relative w-full aspect-square overflow-hidden bg-white flex-shrink-0">
+                          <Image
+                            src={post.coverImage ?? '/placeholder-blog.jpg'}
+                            alt={post.title}
+                            fill
+                            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
+                          />
+                        </div>
 
-                  return (
-                    <BentoGridItem
-                      key={post.slug}
-                      className={`${slot.span} min-h-[165px]`}
-                      direction={slot.direction}
-                      delay={index * 0.12}
-                    >
-                      <article className="blog-contour-card h-full">
-                        <Link
-                          href={`/blog/${post.slug}`}
-                          className={`blog-contour-inner group flex h-full ${
-                            isHorizontal ? 'flex-col sm:flex-row' : 'flex-col'
-                          }`}
-                        >
-                          <div
-                            className={`relative overflow-hidden bg-[#f5f5f7] flex-shrink-0 ${
-                              isHorizontal
-                                ? 'aspect-[16/9] sm:aspect-auto sm:w-[38%] sm:h-full'
-                                : slot.tall
-                                ? 'h-[48%] min-h-[120px] w-full'
-                                : 'h-[42%] min-h-[90px] w-full'
-                            }`}
-                          >
-                            <Image
-                              src={post.coverImage ?? '/placeholder-blog.jpg'}
-                              alt={post.title}
-                              fill
-                              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                            />
+                        <div className="p-3.5 flex flex-col justify-between flex-1 min-w-0 gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73] mb-1">
+                              <span className="text-[#1d1d1f]">{post.category}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{post.readTime}</span>
+                            </div>
+                            <h3 className="text-[14.5px] font-semibold tracking-[-0.015em] leading-[1.3] text-[#1d1d1f] group-hover:text-green transition-colors line-clamp-2">
+                              {post.title}
+                            </h3>
+                            <p className="mt-1 text-[12px] leading-[1.45] text-[#6e6e73] line-clamp-2">
+                              {post.excerpt}
+                            </p>
                           </div>
 
-                          <div className="p-3.5 md:p-4 flex flex-col justify-between flex-grow min-w-0">
-                            <div>
-                              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73] mb-1">
-                                <span className="text-[#1d1d1f]">{post.category}</span>
-                                <span aria-hidden="true">·</span>
-                                <span>{post.readTime}</span>
-                              </div>
-                              <h3
-                                className={`font-semibold tracking-[-0.015em] leading-[1.25] text-[#1d1d1f] group-hover:text-green transition-colors line-clamp-2 ${
-                                  slot.tall ? 'text-[16px] md:text-[18px]' : 'text-[14px] md:text-[15px]'
-                                }`}
-                              >
-                                {post.title}
-                              </h3>
-                              {(slot.tall || isHorizontal) && (
-                                <p className="mt-1.5 text-[12.5px] leading-[1.45] text-[#6e6e73] line-clamp-2">
-                                  {post.excerpt}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="flex items-center justify-between pt-2 text-[11px] text-[#86868b]">
-                              <time dateTime={post.date}>
-                                {new Date(post.date).toLocaleDateString(dateLocale, {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })}
-                              </time>
-                              <span className="inline-flex items-center gap-0.5 text-green font-medium">
-                                {t('read')}
-                                <ChevronRight size={12} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
-                              </span>
-                            </div>
+                          <div className="flex items-center justify-between pt-1.5 text-[11px] text-[#86868b]">
+                            <time dateTime={post.date}>
+                              {new Date(post.date).toLocaleDateString(dateLocale, {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </time>
+                            <span className="inline-flex items-center gap-0.5 text-green font-medium">
+                              {t('read')}
+                              <ChevronRight size={12} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
+                            </span>
                           </div>
-                        </Link>
-                      </article>
-                    </BentoGridItem>
-                  );
-                })}
+                        </div>
+                      </Link>
+                    </article>
+                  </BentoGridItem>
+                ))}
               </ul>
             </section>
           )}
