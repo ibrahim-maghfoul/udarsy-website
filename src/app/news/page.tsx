@@ -36,7 +36,7 @@ const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1524178232363-1fb2b075
 
 async function getNewsItems() {
     try {
-        const data = await serverFetch<any>('/news?limit=500', { cache: 'no-store' });
+        const data = await serverFetch<any>('/news?limit=500', { revalidate: 60 });
         const articles = Array.isArray(data) ? data : (data?.news || []);
 
         return articles.map((art: any) => {

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { serverFetch } from "@/lib/serverFetch";
 import CoursesBrowser from "./_CoursesBrowser";
-import GuestOnly from "./GuestOnly";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
@@ -218,41 +217,6 @@ export default async function CoursesPage() {
 
       {/* Existing interactive UX — visible to everyone, original design preserved. */}
       <CoursesBrowser />
-
-      {/* Sitemap-style footer link strip. Provides crawlable internal links to
-          every school/level without duplicating the onboarding UI. Visually
-          minimal; collapsed text size, low-contrast color. */}
-      <GuestOnly>
-        <footer
-          aria-label={c.footer_h2}
-          className="border-t border-green/10 mt-8 px-[clamp(20px,6vw,80px)] py-6 max-w-6xl mx-auto"
-        >
-          <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4" dir="auto">
-            {c.footer_h2}
-          </h2>
-          <div className="space-y-4">
-            {schoolGroups.map((group) => (
-              <div key={group.slug}>
-                <h3 className="text-[11px] font-bold uppercase tracking-wide text-dark/70 mb-1.5" dir="auto">
-                  {group.title}
-                </h3>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  {group.levels.map((lv) => (
-                    <Link
-                      key={lv._id}
-                      href={`/courses/${lv.schoolSlug}/${lv.levelSlug}`}
-                      className="hover:text-green transition-colors"
-                      dir="auto"
-                    >
-                      {prettify(lv.levelSlug)}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </footer>
-      </GuestOnly>
     </>
   );
 }
