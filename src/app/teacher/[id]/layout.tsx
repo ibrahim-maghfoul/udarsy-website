@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
 import { serverFetch } from "@/lib/serverFetch";
-import { extractObjectId } from "@/lib/slug";
+import { extractObjectId, namedIdSlug } from "@/lib/slug";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
@@ -32,44 +31,7 @@ function teacherSpec(t: TeacherProfile): string {
   return (t.specialization || t.specialist || "") as string;
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  try {
-    const teacher = await fetchTeacher(id);
-    if (!teacher) throw new Error("Not found");
-    const name = teacherName(teacher);
-    const spec = teacherSpec(teacher);
-    const photo = typeof teacher.photoURL === "string" && teacher.photoURL.startsWith("http") ? teacher.photoURL : `${SITE_URL}/og-image.png`;
-    return {
-      title: `${name} — أستاذ درسي`,
-      description: `${name}${spec ? ` — ${spec}` : ""} على منصة درسي. درسي أستاذ معتمد للباكالوريا والبريفي في المغرب.`,
-      openGraph: {
-        title: `${name} | Udarsy`,
-        description: `${name}${spec ? ` — ${spec}` : ""} — أستاذ معتمد على منصة درسي.`,
-        type: "profile",
-        url: `/teacher/${id}`,
-        images: [{ url: photo, width: 800, height: 800, alt: name }],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: `${name} | Udarsy`,
-        description: `${name} — أستاذ معتمد على منصة درسي.`,
-        images: [photo],
-      },
-      alternates: { canonical: `/teacher/${id}` },
-    };
-  } catch {
-    return {
-      title: "أستاذ درسي",
-      description: "اكتشف أساتذة درسي المعتمدين للباكالوريا والبريفي.",
-    };
-  }
-}
-
+// Metadata is defined in ./page.tsx (single source of truth using namedIdSlug).
 // ProfilePage + Person + (optional) AggregateRating + BreadcrumbList.
 // Person carries jobTitle / worksFor / nationality so Google can confidently
 // associate the page with the entity. The Organization @id reference points
@@ -80,7 +42,8 @@ async function TeacherSchemas({ id }: { id: string }) {
     if (!teacher) return null;
     const name = teacherName(teacher);
     const spec = teacherSpec(teacher);
-    const url = `${SITE_URL}/teacher/${id}`;
+    const canonicalSlug = encodeURIComponent(namedIdSlug(name, extractObjectId(id)));
+    const url = `${SITE_URL}/teacher/${canonicalSlug}`;
     const photo = typeof teacher.photoURL === "string" && teacher.photoURL.startsWith("http") ? teacher.photoURL : null;
 
     const person: Record<string, unknown> = {

@@ -44,7 +44,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/courses`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/news`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/german`, lastModified: now, changeFrequency: "weekly", priority: 0.75 },
     // Community
     { url: `${SITE_URL}/rankings`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/contributions`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
@@ -62,9 +61,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Apply / Join
     { url: `${SITE_URL}/apply-instructor`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/apply-teacher`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    // Company
+    // Company & Legal
     { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: "yearly", priority: 0.5 },
     { url: `${SITE_URL}/contact`, lastModified: now, changeFrequency: "yearly", priority: 0.5 },
+    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/cookies`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
 
   const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((p) => ({
@@ -81,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const [newsData, lessonData, guidanceData, subjectData, schoolData, levelData, teacherData, instructorData, serviceData] = await Promise.all([
-    serverFetch<NewsResponse>('/news?limit=500', { cache: 'no-store' }),
+    serverFetch<NewsResponse>('/news?limit=2000', { cache: 'no-store' }),
     serverFetch<{ _id: string; slug: string; subjectId: string }[]>('/data/lessons/all', { cache: 'no-store' }),
     serverFetch<{ _id: string; slug: string; levelId: string }[]>('/data/guidances/all', { cache: 'no-store' }),
     serverFetch<{ _id: string; slug: string; guidanceId: string }[]>('/data/subjects/all', { cache: 'no-store' }),

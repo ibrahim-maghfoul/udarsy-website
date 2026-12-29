@@ -47,10 +47,6 @@ function chainCanonical(chain: Chain): string {
   return "/courses/" + parts.map(encodeURIComponent).join("/");
 }
 
-function hreflang(url: string) {
-  return { fr: url, ar: url, en: url, "x-default": url };
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -68,27 +64,29 @@ export async function generateMetadata({
 
     let title: string;
     let description: string;
-    const levelSuffix = chain.level?.title ? ` (${chain.level.title})` : "";
+    const levelPart = chain.level?.title ? ` ${chain.level.title}` : "";
+    const guidancePart = chain.guidance && !chain.guidance.implicit ? ` ${chain.guidance.title}` : "";
+    const levelSuffix = levelPart ? ` (${chain.level?.title})` : "";
     switch (kind) {
       case "lesson":
-        title = `${chain.lesson?.title} — ${chain.subject?.title ?? "Cours"}${levelSuffix}`;
-        description = `درس ${chain.lesson?.title}${levelSuffix} بالفيديوهات والتمارين والفروض على منصة يودرسي. ${chain.lesson?.title} : cours, exercices corrigés et devoirs au Maroc.`;
+        title = `${chain.lesson?.title} — ${chain.subject?.title ?? "Cours"}${levelPart}${guidancePart} | Cours, Exercices Corrigés PDF`;
+        description = `${chain.lesson?.title} (${chain.subject?.title ?? ""}${levelPart}${guidancePart}) : cours complet, exercices corrigés, devoirs et examens PDF au Maroc. درس ${chain.lesson?.title}${levelSuffix} بالفيديوهات والتمارين المصححة والفروض على منصة يودرسي.`;
         break;
       case "subject":
-        title = `${chain.subject?.title}${levelSuffix} — Cours, Exercices et Devoirs Maroc`;
-        description = `Cours, devoirs et exercices corrigés de ${chain.subject?.title}${chain.level ? ` en ${chain.level.title}` : ""} au Maroc. دروس وتمارين وفروض ${chain.subject?.title} على منصة يودرسي.`;
+        title = `${chain.subject?.title}${levelPart}${guidancePart} — Cours, Exercices Corrigés et Examens PDF Maroc`;
+        description = `Cours, séries d'exercices corrigés, devoirs surveillés et examens de ${chain.subject?.title}${levelPart}${guidancePart} au Maroc (PDF & vidéos). دروس وتمارين مصححة وفروض وامتحانات ${chain.subject?.title}${levelSuffix} على منصة يودرسي.`;
         break;
       case "guidance":
-        title = `${chain.guidance?.title}${levelSuffix} — Cours et Devoirs Maroc`;
-        description = `تصفح مواد ${chain.guidance?.title}${levelSuffix} بالدروس والفيديوهات والتمارين والفروض على منصة يودرسي. Parcourez les matières de ${chain.guidance?.title} sur Udarsy.`;
+        title = `${chain.guidance?.title}${levelSuffix} — Cours, Exercices Corrigés et Examens Maroc`;
+        description = `Toutes les matières de ${chain.guidance?.title}${levelSuffix} : cours, exercices corrigés, devoirs et examens nationaux/régionaux PDF au Maroc. تصفح مواد ${chain.guidance?.title}${levelSuffix} بالدروس والتمارين والامتحانات على منصة يودرسي.`;
         break;
       case "level":
-        title = `${chain.level?.title} — ${chain.school?.title ?? ""} Maroc`;
-        description = `مسارات ومواد ${chain.level?.title} على منصة يودرسي التعليمية المغربية. Filières, cours, exercices et devoirs de ${chain.level?.title} au Maroc.`;
+        title = `${chain.level?.title} — ${chain.school?.title ?? "Maroc"} : Cours, Exercices Corrigés et Examens`;
+        description = `Filières, matières, cours, exercices corrigés, devoirs et examens de ${chain.level?.title} au Maroc. مسارات ومواد ودروس وتمارين وامتحانات ${chain.level?.title} على منصة يودرسي.`;
         break;
       default:
-        title = `${chain.school?.title} — Cours et Devoirs Maroc`;
-        description = `مستويات ومواد ${chain.school?.title} على منصة يودرسي. Niveaux, matières, cours et devoirs de ${chain.school?.title} au Maroc.`;
+        title = `${chain.school?.title} — Cours, Exercices Corrigés et Examens Maroc`;
+        description = `Niveaux, matières, cours, exercices corrigés et examens de ${chain.school?.title} au Maroc (PDF & vidéos). مستويات ومواد ودروس ${chain.school?.title} على منصة يودرسي.`;
     }
 
     return {

@@ -3,10 +3,6 @@ import { serverFetch } from "@/lib/serverFetch";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
-function hreflang(url: string) {
-  return { fr: url, ar: url, en: url, "x-default": url };
-}
-
 // Try id first (canonical); fall back to slug for legacy URLs.
 async function fetchLessonForMeta(param: string) {
   let lesson = await serverFetch<Record<string, unknown> | null>(`/data/lesson/${param}`, { revalidate: 3600 });

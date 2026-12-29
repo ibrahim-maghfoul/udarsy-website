@@ -9,10 +9,6 @@ type ResolvedPath = {
   chain: { school?: Node; level?: Node };
 };
 
-function hreflang(url: string) {
-  return { fr: url, ar: url, en: url, "x-default": url };
-}
-
 async function resolveLevel(guidanceSlug: string, levelSlug: string) {
   const segs = [guidanceSlug, levelSlug].map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
@@ -39,13 +35,13 @@ export async function generateMetadata({
       title,
       description,
       openGraph: { title, description, type: "website", url: selfPath },
-      alternates: { canonical: selfPath, languages: hreflang(selfPath) },
+      alternates: { canonical: selfPath },
     };
   } catch {
     return {
       title: "المستوى الدراسي — Udarsy",
       description: "اكتشف مسارات ومواد المستوى على منصة درسي.",
-      alternates: { canonical: selfPath, languages: hreflang(selfPath) },
+      alternates: { canonical: selfPath },
     };
   }
 }

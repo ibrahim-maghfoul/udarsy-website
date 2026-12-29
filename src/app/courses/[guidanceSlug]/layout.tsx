@@ -24,10 +24,6 @@ async function fetchSchool(param: string) {
   return resolved?.chain?.school ?? null;
 }
 
-function hreflang(url: string) {
-  return { fr: url, ar: url, en: url, "x-default": url };
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -48,7 +44,7 @@ export async function generateMetadata({
         type: "website",
         url,
       },
-      alternates: { canonical: url, languages: hreflang(url) },
+      alternates: { canonical: url },
     };
   } catch {
     // Not a guidance — most likely a school landing page (/courses/lycee).
@@ -60,13 +56,13 @@ export async function generateMetadata({
         title: `${school.title} — Udarsy`,
         description,
         openGraph: { title: `${school.title} | Udarsy`, description, type: "website", url: selfPath },
-        alternates: { canonical: selfPath, languages: hreflang(selfPath) },
+        alternates: { canonical: selfPath },
       };
     }
     return {
       title: "المسار الدراسي — Udarsy",
       description: "اكتشف المواد الدراسية على منصة درسي.",
-      alternates: { canonical: selfPath, languages: hreflang(selfPath) },
+      alternates: { canonical: selfPath },
     };
   }
 }

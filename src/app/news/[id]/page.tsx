@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${article.title} | Udarsy`;
   const description = article.description?.slice(0, 160) || article.title;
   const image = article.imageUrl || article.images?.[0]?.src || `${SITE_URL}/og-image.png`;
-  const url = `${SITE_URL}/news/${id}`;
+  const canonicalId = article.slug ?? id;
+  const url = `${SITE_URL}/news/${canonicalId}`;
 
   const ogLocale = article.language === "fr" ? "fr_MA" : "ar_MA";
 
@@ -56,7 +57,8 @@ export default async function NewsDetailPage({ params }: Props) {
   const { id } = await params;
   const article = await serverFetch<any>(`/news/${id}`, { revalidate: 3600 });
 
-  const articleUrl = `${SITE_URL}/news/${id}`;
+  const canonicalId = article?.slug ?? id;
+  const articleUrl = `${SITE_URL}/news/${canonicalId}`;
   const articleImage = article?.imageUrl || article?.images?.[0]?.src || `${SITE_URL}/og-image.png`;
 
   const avgRating =

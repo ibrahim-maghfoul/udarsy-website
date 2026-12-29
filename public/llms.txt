@@ -40,7 +40,9 @@ School → Level (Tronc Commun / 1ère Bac / 2ème Bac) → Track (Guidance: Sci
 - 42-minute average study session
 
 ## Key pages
-/explore — Browse full curriculum by school, level, guidance, and subject
+/courses — Browse full curriculum by school, level, guidance, and subject
+/blog — Study guides, exam tips, and educational articles
+/grades-calculator — Free Moroccan BAC & Brevet grade average calculator
 /pricing — Subscription plans and comparison in MAD
 /about — Company story, team, and platform history
 /teacher — Browse and rate verified teacher profiles
@@ -59,4 +61,4 @@ Email: contact@udarsy.com
 Phone: +212 642 094 671
 Location: Rabat, Morocco
 Founded: 2021
-Social: twitter.com/UdarsyMa
+Social: https://twitter.com/udarsyschool

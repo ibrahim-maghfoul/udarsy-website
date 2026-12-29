@@ -49,33 +49,40 @@ const BLOCKED_SCRAPERS = [
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.udarsy.com";
 
+  const defaultDisallow = [
+    "/api/",
+    "/profile",
+    "/profile/",
+    "/settings",
+    "/onboarding",
+    "/report",
+    "/reset-password",
+    "/verify-email",
+    "/forgot-password",
+    "/teacher/dashboard",
+    "/instructor-dashboard",
+    "/favorites/",
+    "/design-test",
+    "/teacher/join/",
+    "/lesson/*/preview",
+  ];
+
   return {
     rules: [
       // Default rule for all crawlers not explicitly named below
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/api/",
-          "/profile",
-          "/profile/",
-          "/settings",
-          "/onboarding",
-          "/report",
-          "/reset-password",
-          "/verify-email",
-          "/forgot-password",
-          "/teacher/dashboard",
-          "/instructor-dashboard",
-          "/favorites/",
-          "/design-test",
-          "/teacher/join/",
-          "/lesson/*/preview",
-        ],
+        disallow: defaultDisallow,
       },
 
       // Explicitly allow good AI bots (some hosts strip the wildcard rule for named UAs)
-      ...ALLOWED_AI_BOTS.map((ua) => ({ userAgent: ua, allow: "/" })),
+      // while still inheriting the private-route disallow list.
+      ...ALLOWED_AI_BOTS.map((ua) => ({
+        userAgent: ua,
+        allow: "/",
+        disallow: defaultDisallow,
+      })),
 
       // Block scrapers entirely
       ...BLOCKED_SCRAPERS.map((ua) => ({ userAgent: ua, disallow: "/" })),
