@@ -9,6 +9,27 @@ const STROKE_PATHS = [
   "M -18 32 C 0 22, 12 14, 26 10",
 ];
 
+// Arabic letters that connect to the previous (right) letter, but NOT to the next (left) letter.
+const AR_RIGHT_ONLY = new Set(["ا", "أ", "إ", "آ", "ة", "د", "ذ", "ر", "ز", "و", "ؤ", "ى", "ء"]);
+const AR_NON_JOINING = new Set(["ء"]);
+// Match actual Arabic letters only — exclude Arabic punctuation (، ؛ ؟) so ending letters never get a stray ZWJ.
+const AR_RANGE = /[\u0621-\u064A\u0671-\u06D3]/;
+
+/**
+ * Wraps an isolated Arabic letter with Zero-Width Joiners (\u200D) so browsers
+ * render the proper connected initial/medial/final glyph shape even when each
+ * letter lives inside its own animation slot <span>.
+ */
+function shapeArabicSlot(letters: string[], idx: number): string {
+  const ch = letters[idx];
+  if (!AR_RANGE.test(ch) || AR_NON_JOINING.has(ch)) return ch;
+  const prev = idx > 0 ? letters[idx - 1] : "";
+  const next = idx < letters.length - 1 ? letters[idx + 1] : "";
+  const joinRight = prev !== "" && AR_RANGE.test(prev) && !AR_RIGHT_ONLY.has(prev) && !AR_NON_JOINING.has(prev);
+  const joinLeft = next !== "" && AR_RANGE.test(next) && !AR_RIGHT_ONLY.has(ch) && !AR_NON_JOINING.has(next);
+  return `${joinRight ? "\u200D" : ""}${ch}${joinLeft ? "\u200D" : ""}`;
+}
+
 export function HeroLiteraryWord({
   words,
   startDelay = 0.32,
@@ -81,49 +102,6 @@ export function HeroLiteraryWord({
   const baseDelay = index === 0 ? startDelay : 0.04;
   const shouldAnimate = loaded && active;
 
-  // Arabic script is cursive/connected — reveal the word right-to-left with sweeping calligraphic lines
-  if (isAr) {
-    return (
-      <span
-        ref={rootRef}
-        key={`${index}-${word}`}
-        className={`hero__headline-accent hero__literary hero__literary--ar ${className}`}
-      >
-        <span
-          className="hero__literary-reveal-ar"
-          style={{
-            animationDelay: `${baseDelay + 0.06}s`,
-            animationPlayState: shouldAnimate ? "running" : "paused",
-          }}
-        >
-          {word}
-        </span>
-        {shouldAnimate && (
-          <svg className="hero__literary-ar-lines" viewBox="0 0 240 80" aria-hidden="true">
-            <path
-              d="M 230 16 C 170 4, 110 56, 12 36"
-              pathLength={1}
-              className="hero__fly-stroke"
-              style={{ animationDelay: `${baseDelay}s` }}
-            />
-            <path
-              d="M 220 58 C 150 68, 84 14, 18 48"
-              pathLength={1}
-              className="hero__fly-stroke"
-              style={{ animationDelay: `${baseDelay + 0.1}s` }}
-            />
-            <path
-              d="M 236 34 C 165 24, 95 42, 6 24"
-              pathLength={1}
-              className="hero__fly-stroke"
-              style={{ animationDelay: `${baseDelay + 0.2}s` }}
-            />
-          </svg>
-        )}
-      </span>
-    );
-  }
-
   const letters = Array.from(word);
   // Keep total word reveal brisk (~0.55s) so each 1.5s cycle has a clean readable hold
   const step = Math.min(0.085, 0.52 / Math.max(letters.length, 1));
@@ -132,7 +110,7 @@ export function HeroLiteraryWord({
     <span
       ref={rootRef}
       key={`${index}-${word}`}
-      className={`hero__headline-accent hero__literary ${className}`}
+      className={`hero__headline-accent hero__literary ${isAr ? "hero__literary--ar" : ""} ${className}`}
       aria-label={word}
     >
       {letters.map((ch, idx) => {
@@ -159,7 +137,7 @@ export function HeroLiteraryWord({
                 animationPlayState: shouldAnimate ? "running" : "paused",
               }}
             >
-              {ch === " " ? "\u00A0" : ch}
+              {ch === " " ? "\u00A0" : isAr ? shapeArabicSlot(letters, idx) : ch}
             </span>
           </span>
         );

@@ -469,7 +469,7 @@ export function StepCardsSelector({ onComplete }: { onComplete: (url: string, ti
     : copy.labels;
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-center items-center pt-24 md:pt-28 pb-20 overflow-x-clip" dir={isAr ? "rtl" : "ltr"}>
+    <div className="relative min-h-screen flex flex-col justify-start md:justify-center items-center pt-8 md:pt-28 pb-20 overflow-x-clip" dir={isAr ? "rtl" : "ltr"}>
       <CoursesPatternBg />
       <header className="relative z-10 text-center px-4 pb-2 shrink-0 w-full max-w-2xl mx-auto">
         <h1 className="text-[clamp(24px,4vw,34px)] font-bold tracking-[-0.02em] text-[#14261a] mb-3.5">

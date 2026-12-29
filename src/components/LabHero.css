@@ -82,7 +82,8 @@
 .hero__headline-last {
   opacity: 0;
   transform: translateY(18px);
-  animation: heroWordSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1.32s forwards;
+  /* Start as "Smarter" visually finishes landing (~0.92s) so there is no awkward pause */
+  animation: heroWordSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.92s forwards;
   animation-play-state: paused;
 }
 
@@ -113,8 +114,12 @@
   font-family: var(--font-literary-ar), "Amiri", Georgia, serif;
   font-style: normal;
   font-weight: 700;
+  line-height: 1.45;
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  overflow: visible;
 }
 
 .hero__literary {
@@ -128,6 +133,11 @@
 .hero__letter-slot {
   position: relative;
   display: inline-block;
+}
+
+.hero__literary--ar .hero__letter-glyph {
+  padding: 0.14em 0.04em;
+  margin: -0.14em -0.04em;
 }
 
 .hero__letter-glyph {
@@ -145,13 +155,19 @@
 }
 
 .hero__literary-reveal-ar {
+  grid-area: 1 / 1;
   display: inline-block;
+  padding: 0.22em 0.18em;
+  margin: -0.22em -0.18em;
+  line-height: 1.45;
   background: linear-gradient(95deg, #2d8a52 0%, #3aaa6a 55%, #5cc88a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  clip-path: inset(0 0 0 100%);
-  animation: heroWordWriteAr 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  opacity: 0;
+  clip-path: inset(-35% -15% -35% 100%);
+  transform: translateY(8px) scale(0.94);
+  animation: heroWordWriteAr 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .hero__letter-lines {
@@ -162,6 +178,44 @@
   overflow: visible;
   pointer-events: none;
   z-index: 2;
+}
+
+.hero__literary-stroke-ar {
+  grid-area: 1 / 1;
+  display: inline-block;
+  padding: 0.22em 0.18em;
+  margin: -0.22em -0.18em;
+  line-height: 1.45;
+  color: transparent;
+  -webkit-text-stroke: 1.8px #3aaa6a;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+  opacity: 0;
+  clip-path: inset(-35% -15% -35% 100%);
+  transform: translateY(8px) scale(0.94);
+  animation: heroWordStrokeAr 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes heroWordStrokeAr {
+  0% {
+    opacity: 0;
+    clip-path: inset(-35% -15% -35% 100%);
+    transform: translateY(8px) scale(0.94);
+  }
+  20% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.9;
+    clip-path: inset(-35% -15% -35% -15%);
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(-35% -15% -35% -15%);
+    transform: translateY(0) scale(1);
+  }
 }
 
 .hero__literary-ar-lines {
@@ -217,10 +271,17 @@
 
 @keyframes heroWordWriteAr {
   0% {
-    clip-path: inset(0 0 0 100%);
+    opacity: 0;
+    clip-path: inset(-35% -15% -35% 100%);
+    transform: translateY(8px) scale(0.94);
+  }
+  35% {
+    opacity: 1;
   }
   100% {
-    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    clip-path: inset(-35% -15% -35% -15%);
+    transform: translateY(0) scale(1);
   }
 }
 
