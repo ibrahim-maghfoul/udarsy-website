@@ -65,8 +65,9 @@ export default function LoginPage() {
     try {
       await login(email, password, rememberMe);
       trackEvent({ event: "login", category: "Auth", label: "email" });
-    } catch (err: any) {
-      showSnackbar(err.message || t("login_failed"), "error");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t("login_failed");
+      showSnackbar(message || t("login_failed"), "error");
     } finally {
       setLoading(false);
     }
@@ -81,8 +82,9 @@ export default function LoginPage() {
         await fetchAndStoreGoogleProfile(tokenResponse.access_token);
         await googleLogin(tokenResponse.access_token, undefined, rememberMe);
         trackEvent({ event: "login", category: "Auth", label: "google" });
-      } catch (err: any) {
-        showSnackbar(err.message || t("google_login_failed"), "error");
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : t("google_login_failed");
+        showSnackbar(message || t("google_login_failed"), "error");
       } finally {
         setLoading(false);
       }
@@ -204,7 +206,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="m-0 text-center text-[14px] text-[#4E5F55]">
+      <p className="mt-1 mb-2 pb-4 sm:pb-2 text-center text-[14px] text-[#4E5F55]">
         {t("no_account")}{" "}
         <Link href="/signup" className="text-[#1F5C43] font-bold hover:underline">
           {t("signup_btn")}

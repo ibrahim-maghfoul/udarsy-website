@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useCallback, useMemo } from "react"
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, Cpu, TrendingUp, Users } from "lucide-react";
+import { Newspaper, CalendarDays, MessageCircle, Users } from "lucide-react";
 import { triggerCardWaterRipple } from "./cardRipple";
 import { HeroLiteraryWord } from "@/components/HeroLiteraryWord";
 import "./SubjectLibrarySection.css";
@@ -32,10 +32,10 @@ type FeatureRow = {
 };
 
 const FEATURES: FeatureRow[] = [
-  { key: "card1", Icon: BookOpen,   colorClass: "sk-c-g1", href: "/courses" },
-  { key: "card2", Icon: Cpu,        colorClass: "sk-c-g2", href: "/courses" },
-  { key: "card3", Icon: TrendingUp, colorClass: "sk-c-g3", href: "/profile" },
-  { key: "card4", Icon: Users,      colorClass: "sk-c-g4", href: "/contributions" },
+  { key: "card1", Icon: Newspaper,     colorClass: "sk-c-g1", href: "/news" },
+  { key: "card2", Icon: CalendarDays,  colorClass: "sk-c-g2", href: "/calendar" },
+  { key: "card3", Icon: MessageCircle, colorClass: "sk-c-g3", href: "/profile/chat" },
+  { key: "card4", Icon: Users,         colorClass: "sk-c-g4", href: "/community" },
 ];
 
 type CardPoint = { x: number; y: number; w: number; h: number };
@@ -120,6 +120,7 @@ export function SubjectLibrarySection() {
   const burstSeqRef = useRef(0);
   const [inView, setInView] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [revealedCards, setRevealedCards] = useState<boolean[]>(() => FEATURES.map(() => false));
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [bursts, setBursts] = useState<Array<{ id: number; sourceIdx: number }>>([]);
   const [gridBox, setGridBox] = useState<{ w: number; h: number; rects: CardPoint[] }>({
@@ -206,6 +207,33 @@ export function SubjectLibrarySection() {
     return () => io.disconnect();
   }, []);
 
+  // Reveal each card individually as it scrolls into view (one by one on mobile)
+  useEffect(() => {
+    const els = cardRefs.current.filter((e): e is HTMLAnchorElement => e !== null);
+    if (els.length === 0) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setRevealedCards((prev) => {
+          let changed = false;
+          const next = [...prev];
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const idx = Number((entry.target as HTMLElement).dataset.cardIdx);
+            if (!Number.isNaN(idx) && !next[idx]) {
+              next[idx] = true;
+              changed = true;
+              io.unobserve(entry.target);
+            }
+          }
+          return changed ? next : prev;
+        });
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -30px 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <section
       ref={rootRef}
@@ -228,7 +256,7 @@ export function SubjectLibrarySection() {
           </div>
 
           <div className="sl-left">
-            <span className="sl-badge pill-breathe">
+            <span className="sl-badge pill-breathe self-center md:self-start mx-auto md:mx-0">
               <span className="w-1.5 h-1.5 rounded-full bg-green animate-pulse" aria-hidden="true" />
               {t("badge")}
             </span>
@@ -303,6 +331,7 @@ export function SubjectLibrarySection() {
             return (
               <Link
                 key={f.key}
+                data-card-idx={i}
                 ref={(el) => {
                   cardRefs.current[i] = el;
                 }}
@@ -320,19 +349,55 @@ export function SubjectLibrarySection() {
                 }}
                 onBlur={() => setHoveredIdx(null)}
                 className={`sk-card ${f.colorClass} ${isNextTarget ? "sk-card--target" : ""}`}
-                style={{ animationDelay: `${i * 0.08}s` }}
+                style={{
+                  opacity: revealedCards[i] ? 1 : 0,
+                  transform: revealedCards[i] ? "translateY(0)" : "translateY(28px)",
+                  transition: `opacity 0.55s ease, transform 0.55s cubic-bezier(0.22,1,0.36,1)`,
+                }}
               >
                 <span className="sk-bg" aria-hidden="true">
                   <svg className="sk-shape" viewBox="0 0 340 182" preserveAspectRatio="none">
                     <defs>
+                      <linearGradient id={`skg-${uid}-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                        {i === 0 && (<>
+                          <stop offset="0%" stopColor="#9ef0b8" />
+                          <stop offset="35%" stopColor="#5cd68a" />
+                          <stop offset="70%" stopColor="#2aaa62" />
+                          <stop offset="100%" stopColor="#0f4428" />
+                        </>)}
+                        {i === 1 && (<>
+                          <stop offset="0%" stopColor="#52d4a0" />
+                          <stop offset="35%" stopColor="#1e9e72" />
+                          <stop offset="70%" stopColor="#0d6048" />
+                          <stop offset="100%" stopColor="#051e16" />
+                        </>)}
+                        {i === 2 && (<>
+                          <stop offset="0%" stopColor="#2a4a3c" />
+                          <stop offset="50%" stopColor="#1a3028" />
+                          <stop offset="100%" stopColor="#0d1e18" />
+                        </>)}
+                        {i === 3 && (<>
+                          <stop offset="0%" stopColor="#3fb97a" />
+                          <stop offset="50%" stopColor="#1f7a4d" />
+                          <stop offset="100%" stopColor="#0e3d26" />
+                        </>)}
+                      </linearGradient>
                       <clipPath id={clipId}>
                         <path d={SK_PATH} />
                       </clipPath>
-                      <pattern id={dotPatId} width="16" height="16" patternUnits="userSpaceOnUse">
-                        <circle cx="8" cy="8" r="1.8" fill="rgba(255,255,255,.28)" />
+                      <pattern id={dotPatId} width="64" height="64" patternUnits="userSpaceOnUse">
+                        <circle cx="9" cy="11" r="1.4" fill="rgba(255,255,255,.32)" />
+                        <circle cx="29" cy="7" r="2.2" fill="rgba(255,255,255,.22)" />
+                        <circle cx="51" cy="15" r="1.1" fill="rgba(255,255,255,.38)" />
+                        <circle cx="19" cy="29" r="2.5" fill="rgba(255,255,255,.18)" />
+                        <circle cx="43" cy="31" r="1.6" fill="rgba(255,255,255,.30)" />
+                        <circle cx="58" cy="41" r="2.0" fill="rgba(255,255,255,.24)" />
+                        <circle cx="7" cy="47" r="1.8" fill="rgba(255,255,255,.26)" />
+                        <circle cx="28" cy="53" r="1.2" fill="rgba(255,255,255,.36)" />
+                        <circle cx="47" cy="57" r="2.3" fill="rgba(255,255,255,.20)" />
                       </pattern>
                     </defs>
-                    <path style={{ fill: "var(--pin)" }} d={SK_PATH} />
+                    <path fill={`url(#skg-${uid}-${i})`} d={SK_PATH} />
                     <rect width="340" height="182" fill={`url(#${dotPatId})`} clipPath={`url(#${clipId})`} />
                   </svg>
                 </span>

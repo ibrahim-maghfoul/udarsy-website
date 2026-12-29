@@ -17,7 +17,8 @@ export function Footer() {
         pathname === '/login' ||
         pathname === '/signup' ||
         pathname === '/forgot-password' ||
-        pathname === '/reset-password';
+        pathname === '/reset-password' ||
+        pathname === '/onboarding';
     const [email, setEmail] = useState("");
     const [subStatus, setSubStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 

@@ -27,17 +27,20 @@ const AIIcon = () => (
 const ROUNDED_HEX = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 57 7 L 84 22.5 Q 91 26.5 91 34.5 L 91 65.5 Q 91 73.5 84 77.5 L 57 93 Q 50 97 43 93 L 16 77.5 Q 9 73.5 9 65.5 L 9 34.5 Q 9 26.5 16 22.5 L 43 7 Q 50 3 57 7 Z' fill='%23000'/%3E%3C/svg%3E") center / 100% 100% no-repeat`;
 
 
-const ServiceCard = memo(function ServiceCard({ course, index, isInView }: { course: any; index: number; isInView: boolean }) {
+const ServiceCard = memo(function ServiceCard({ course, index }: { course: any; index: number }) {
     const t = useTranslations('Courses');
     const locale = useLocale();
     const isAr = locale === 'ar';
+    const cardRef = useRef<HTMLDivElement>(null);
+    const isInView = useInView(cardRef, { once: true, amount: 0.2 });
 
     return (
         <motion.div
+            ref={cardRef}
             key={course.id}
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 28 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: index * 0.08, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ delay: index * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className={`group rounded-[28px] p-[24px_20px] md:p-[36px_32px] relative overflow-hidden flex flex-col justify-end shrink-0 ${course.className}`}
         >
             {/* Texture overlay */}
@@ -173,7 +176,6 @@ export function CoursesSection() {
                         key={course.id}
                         course={course}
                         index={i}
-                        isInView={isInView}
                     />
                 ))}
             </div>

@@ -368,23 +368,28 @@ export const Navbar = () => {
   const pathname = usePathname();
   const isRTL = locale === 'ar';
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollYRef = useRef(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY && currentScrollY > 80) {
+      const delta = currentScrollY - lastScrollYRef.current;
+
+      if (currentScrollY <= 80) {
+        setIsVisible(true);
+      } else if (delta > 6) {
         setIsVisible(false);
-      } else {
+      } else if (delta < -6) {
         setIsVisible(true);
       }
-      setLastScrollY(currentScrollY);
+
+      lastScrollYRef.current = currentScrollY;
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -395,7 +400,8 @@ export const Navbar = () => {
     pathname?.startsWith('/login') ||
     pathname?.startsWith('/signup') ||
     pathname?.startsWith('/forgot-password') ||
-    pathname?.startsWith('/reset-password');
+    pathname?.startsWith('/reset-password') ||
+    pathname?.startsWith('/onboarding');
   const isChatPage = pathname?.startsWith('/profile/chat');
   const isLessonPage = pathname?.startsWith('/lesson/') || pathname?.includes('/lesson/');
   if (isSettingsPage || isAuthPage) return null;
@@ -537,7 +543,7 @@ export const Navbar = () => {
       )}
 
       {/* ── Mobile Bottom Tab Bar — hidden on lesson + chat pages ── */}
-      {!isLessonPage && <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe">
+      {isAuthenticated && !isLessonPage && <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe">
         <BottomNavBar
           bottomTabs={bottomTabs}
           isTabActive={isTabActive}

@@ -548,48 +548,66 @@ export function PlatformFeatures() {
           </h2>
         </div>
 
-        {/* ── Mobile: Grid feature cards (GPU-composited) ── */}
+        {/* ── Mobile: Grid feature cards (3D cube rotation) ── */}
         <div className="md:hidden w-full grid grid-cols-3 gap-2 opacity-0 animate-[fadeSlideUp_0.5s_ease-out_0.2s_forwards]">
           {ALL_CARDS.filter(c => !c.isCenter).map((card) => {
             const isFlippedMob = !!flipped[card.id];
-            const CT = "transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease";
+            const flipAxis = card.flip === "v" ? "rotateX" : "rotateY";
+            const cubeDepth = 24;
+            const frontTransform = `translateZ(${cubeDepth}px)`;
+            const backTransform = card.flip === "v"
+              ? `rotateX(-90deg) translateZ(${cubeDepth}px)`
+              : `rotateY(90deg) translateZ(${cubeDepth}px)`;
+            const flippedRotate = card.flip === "v" ? "rotateX(90deg)" : "rotateY(-90deg)";
             return (
               <div
                 key={card.id}
                 onClick={() => setFlipped(p => ({ ...p, [card.id]: !p[card.id] }))}
-                className="relative rounded-2xl cursor-pointer overflow-hidden"
-                style={{ height: 88, contain: "layout paint style" }}
+                className="relative cursor-pointer"
+                style={{ height: 88, perspective: "800px" }}
               >
-                {/* Front face */}
                 <div style={{
-                  position: "absolute", inset: 0, display: "flex", flexDirection: "column",
-                  alignItems: "center", justifyContent: "center", gap: 6, padding: 10,
-                  borderRadius: 16, border: "1px solid rgba(0,158,96,0.15)",
-                  background: "#ffffff",
-                  transition: CT,
-                  willChange: "transform, opacity",
-                  backfaceVisibility: "hidden",
-                  transform: isFlippedMob ? "translate3d(0,-10px,0) scale(0.95)" : "translate3d(0,0,0) scale(1)",
-                  opacity: isFlippedMob ? 0 : 1,
+                  position: "relative",
+                  width: "100%",
+                  height: "100%",
+                  transformStyle: "preserve-3d",
+                  transition: "transform 0.6s cubic-bezier(0.22,1,0.36,1)",
+                  transform: isFlippedMob
+                    ? `translateZ(-${cubeDepth}px) ${flippedRotate}`
+                    : `translateZ(-${cubeDepth}px) ${flipAxis}(0deg)`,
+                  willChange: "transform",
                 }}>
-                  <card.front.Icon size={18} color="#009E60" strokeWidth={1.8} />
-                  <span style={{ fontWeight: 700, fontSize: 10, color: "#003d25", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.front`)}</span>
-                </div>
-                {/* Back face */}
-                <div style={{
-                  position: "absolute", inset: 0, display: "flex", flexDirection: "column",
-                  alignItems: "center", justifyContent: "center", gap: 5, padding: 10,
-                  borderRadius: 16, background: "linear-gradient(135deg,#00c471,#007a47)", overflow: "hidden",
-                  transition: CT,
-                  willChange: "transform, opacity",
-                  backfaceVisibility: "hidden",
-                  transform: isFlippedMob ? "translate3d(0,0,0) scale(1)" : "translate3d(0,10px,0) scale(0.95)",
-                  opacity: isFlippedMob ? 1 : 0,
-                }}>
-                  <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                    <card.back.Icon size={16} color="#fff" strokeWidth={1.8} />
-                    <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_title`)}</span>
-                    {card.back.desc && <span style={{ fontSize: 8.5, color: "rgba(255,255,255,0.8)", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_desc`)}</span>}
+                  {/* Front face */}
+                  <div style={{
+                    position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+                    alignItems: "center", justifyContent: "center", gap: 6, padding: 10,
+                    borderRadius: 16, border: "1px solid rgba(0,158,96,0.15)",
+                    background: "#ffffff",
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden",
+                    transform: frontTransform,
+                    opacity: isFlippedMob ? 0 : 1,
+                    transition: "opacity 0.3s ease",
+                  }}>
+                    <card.front.Icon size={18} color="#009E60" strokeWidth={1.8} />
+                    <span style={{ fontWeight: 700, fontSize: 10, color: "#003d25", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.front`)}</span>
+                  </div>
+                  {/* Back face */}
+                  <div style={{
+                    position: "absolute", inset: 0, display: "flex", flexDirection: "column",
+                    alignItems: "center", justifyContent: "center", gap: 5, padding: 10,
+                    borderRadius: 16, background: "linear-gradient(135deg,#00c471,#007a47)", overflow: "hidden",
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden",
+                    transform: backTransform,
+                    opacity: isFlippedMob ? 1 : 0,
+                    transition: "opacity 0.3s ease",
+                  }}>
+                    <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                      <card.back.Icon size={16} color="#fff" strokeWidth={1.8} />
+                      <span style={{ fontWeight: 700, fontSize: 10, color: "#fff", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_title`)}</span>
+                      {card.back.desc && <span style={{ fontSize: 8.5, color: "rgba(255,255,255,0.8)", textAlign: "center", lineHeight: 1.3 }}>{t(`cards.${card.id}.back_desc`)}</span>}
+                    </div>
                   </div>
                 </div>
               </div>

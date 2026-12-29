@@ -79,23 +79,25 @@ export function triggerCardWaterRipple(card: HTMLElement, fx0 = 0.5, fy0 = 0.5) 
   const heightAt = (x: number, y: number) =>
     h[S * (1 + Math.max(0, Math.min(H - 1, ((y / ch) * H) | 0))) + 1 + Math.max(0, Math.min(W - 1, ((x / cw) * W) | 0))];
 
-  // Build high-contrast green wave LUT: deep forest green troughs -> card green -> bright mint/white crests
+  // Build translucent wave LUT tinted by each card's --pin highlight so the card's
+  // own gradient stays completely visible underneath instead of being overwritten.
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const pinColor = getComputedStyle(card).getPropertyValue("--pin").trim() || "#c8ecd7";
+  const pinColor = getComputedStyle(card).getPropertyValue("--pin").trim() || "#9ef0b8";
   if (probe) {
     probe.fillStyle = pinColor;
     probe.fillRect(0, 0, 1, 1);
   }
-  const [r, g, b] = probe ? probe.getImageData(0, 0, 1, 1).data : [200, 236, 215];
+  const [pr, pg, pb] = probe ? probe.getImageData(0, 0, 1, 1).data : [158, 240, 184];
   const lut = new Uint32Array(512);
   for (let i = 0; i < 512; i++) {
     const t = (i - 256) / 256;
-    const tr = t > 0 ? 255 : 22;
-    const tg = t > 0 ? 255 : 108;
-    const tb = t > 0 ? 255 : 58;
-    const k = Math.abs(t) * (t > 0 ? 0.88 : 0.82);
-    const mix = (c: number, target: number) => Math.round(c + (target - c) * k);
-    lut[i] = ((255 << 24) | (mix(b, tb) << 16) | (mix(g, tg) << 8) | mix(r, tr)) >>> 0;
+    const strength = Math.abs(t);
+    // Soft glassy highlight crests + subtle slightly-deeper green troughs (never harsh dark green)
+    const cr = t > 0 ? Math.round(pr + (255 - pr) * 0.72) : Math.round(pr * 0.62);
+    const cg = t > 0 ? Math.round(pg + (255 - pg) * 0.72) : Math.round(pg * 0.68);
+    const cb = t > 0 ? Math.round(pb + (255 - pb) * 0.72) : Math.round(pb * 0.62);
+    const alpha = Math.min(255, Math.round(Math.pow(strength, 0.9) * (t > 0 ? 135 : 70)));
+    lut[i] = ((alpha << 24) | (cb << 16) | (cg << 8) | cr) >>> 0;
   }
 
   const ctx = cv.getContext("2d");
@@ -158,23 +160,23 @@ export function triggerCardWaterRipple(card: HTMLElement, fx0 = 0.5, fy0 = 0.5) 
     ctx!.clearRect(0, 0, cv.width, cv.height);
     ctx!.setTransform(dpr, 0, 0, dpr, EDGE * dpr, EDGE * dpr);
 
+    ctx!.save();
     ctx!.beginPath();
     for (const [x, y, nx, ny] of edge) {
       const d = EDGE * Math.tanh((heightAt(x, y) * WOBBLE) / EDGE);
       ctx!.lineTo(x + nx * d, y + ny * d);
     }
     ctx!.closePath();
-    ctx!.fill();
+    ctx!.clip();
 
-    ctx!.globalCompositeOperation = "source-in";
     if (clipPath) {
       ctx!.save();
       ctx!.scale(cw / 340, ch / 182);
-      ctx!.fill(clipPath);
+      ctx!.clip(clipPath);
       ctx!.restore();
-      ctx!.globalCompositeOperation = "source-atop";
     }
     ctx!.drawImage(shade, -EDGE, -EDGE, cw + 2 * EDGE, ch + 2 * EDGE);
+    ctx!.restore();
 
     if (energy > 0.012) {
       rafId = requestAnimationFrame(draw);

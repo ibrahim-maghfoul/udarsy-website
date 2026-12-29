@@ -154,7 +154,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } else if (data?.error) {
                 errorMsg = data.error;
             }
-            console.error("Registration attempt failed:", errorMsg);
             throw new Error(errorMsg);
         }
     }, [router]);

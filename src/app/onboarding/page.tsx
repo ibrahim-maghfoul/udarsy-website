@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
     ChevronRight, ChevronLeft, GraduationCap, School, BookOpen,
-    User, ChevronDown, MapPin, Phone, Check, Camera, Upload,
+    User, ChevronDown, MapPin, Phone, Check, Camera, Upload, CalendarDays,
 } from "lucide-react";
 import Image from "next/image";
 import DatePicker from "@/components/ui/DatePicker";
@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSnackbar } from "@/contexts/SnackbarContext";
 import { useTranslations } from "next-intl";
 import ImageCropper from "@/components/ImageCropper";
+import { AuthWaveShell } from "@/components/AuthWaveShell";
 import "../courses/subject-cards.css";
 
 const moroccanCities = [
@@ -38,7 +39,7 @@ type PhotoMode = "avatar" | "upload";
 
 export default function OnboardingPage() {
     const t = useTranslations("Onboarding");
-    const { user, forceRefreshUser } = useAuth();
+    const { user, forceRefreshUser, logout } = useAuth();
     const { showSnackbar } = useSnackbar();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -58,11 +59,15 @@ export default function OnboardingPage() {
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [photoUploadStatus, setPhotoUploadStatus] = useState<"idle" | "uploading" | "success" | "error">("idle");
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const confirmBtnRef = useRef<HTMLButtonElement>(null);
 
     const [selections, setSelections] = useState({
         birthday: "", gender: "", city: "", school: "", phone: "",
         schoolId: "", levelId: "", guidanceId: "",
     });
+    const [birthdayInput, setBirthdayInput] = useState("");
+    const [birthdayError, setBirthdayError] = useState<string | null>(null);
+    const nativeDateRef = useRef<HTMLInputElement>(null);
     const [options, setOptions] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -251,6 +256,10 @@ export default function OnboardingPage() {
         // School + Level auto-advance. Guidance (last step) requires explicit confirm.
         if (currentStep < stepMeta.length - 1) {
             setCurrentStep(currentStep + 1);
+        } else {
+            setTimeout(() => {
+                confirmBtnRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 80);
         }
     };
 
@@ -306,42 +315,80 @@ export default function OnboardingPage() {
         d.setFullYear(d.getFullYear() - MIN_AGE);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     })();
+    const isoToDMY = (iso: string) => {
+        const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+    };
+    const handleBirthdayTextChange = (raw: string) => {
+        const digits = raw.replace(/\D/g, "").slice(0, 8);
+        let formatted = digits;
+        if (digits.length > 4) formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+        else if (digits.length > 2) formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+        setBirthdayInput(formatted);
+
+        if (digits.length === 0) {
+            setBirthdayError(null);
+            setSelections(prev => ({ ...prev, birthday: "" }));
+            return;
+        }
+        if (digits.length < 8) {
+            setBirthdayError(null);
+            setSelections(prev => ({ ...prev, birthday: "" }));
+            return;
+        }
+        const dd = parseInt(digits.slice(0, 2), 10);
+        const mm = parseInt(digits.slice(2, 4), 10);
+        const yyyy = parseInt(digits.slice(4, 8), 10);
+        const currentYear = new Date().getFullYear();
+        const candidate = new Date(yyyy, mm - 1, dd);
+        const validDate =
+            mm >= 1 && mm <= 12 &&
+            dd >= 1 && dd <= 31 &&
+            yyyy >= 1900 && yyyy <= currentYear &&
+            candidate.getFullYear() === yyyy &&
+            candidate.getMonth() === mm - 1 &&
+            candidate.getDate() === dd;
+
+        if (!validDate) {
+            setBirthdayError("Use valid DD/MM/YYYY");
+            setSelections(prev => ({ ...prev, birthday: "" }));
+            return;
+        }
+        const iso = `${yyyy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+        const computedAge = calculateAge(iso);
+        if (computedAge < MIN_AGE) {
+            setBirthdayError(`Must be at least ${MIN_AGE} years old`);
+            setSelections(prev => ({ ...prev, birthday: iso }));
+            return;
+        }
+        setBirthdayError(null);
+        setSelections(prev => ({ ...prev, birthday: iso }));
+    };
+
     const tooYoung = age !== null && age < MIN_AGE;
-    const labelClass = "text-xs font-black uppercase tracking-widest px-0.5 flex items-center gap-2 text-dark/50" as const;
-    const inputClass = "w-full pl-10 pr-3 py-3 rounded-[10px] bg-green/5 border border-transparent focus:border-green focus:bg-white focus:ring-4 focus:ring-green/5 outline-none transition-all font-medium text-dark placeholder:text-dark/30 text-sm" as const;
+    const labelClass = "font-semibold text-[13.5px] text-[#17261F] flex items-center gap-2" as const;
+    const inputClass = "auth-input pl-9 pr-3 placeholder:text-[#7C8C82]/70" as const;
     const optionalBadge = (
-        <span className="ml-auto text-[10px] font-semibold normal-case tracking-normal" style={{ color: "rgba(26,58,42,0.30)" }}>
+        <span className="ml-auto text-[11px] font-medium text-[#7C8C82]">
             {t("optional")}
         </span>
     );
 
     return (
-        <div
-            className="flex justify-center px-4 pt-20 md:pt-32 pb-10"
-            style={{ background: "linear-gradient(160deg, #ffffff 0%, #f4fbf7 55%, #eaf5ef 100%)" }}
+        <>
+        <AuthWaveShell
+            title={stepMeta[currentStep]?.title || t("personal_info_title")}
+            subtitle={stepMeta[currentStep]?.desc || t("personal_info_desc")}
+            allowOverflow
+            maxWidthClass="max-w-[460px]"
+            hideBack
         >
-            <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 bg-white rounded-[10px] border border-green/10 shadow-2xl shadow-green/5 overflow-hidden">
-
-                {/* Image side — fixed height so it doesn't grow with content */}
-                <div className="relative hidden md:block bg-green/5 border-r border-green/15">
-                    <Image
-                        src="/Home page card/All subjects.webp"
-                        alt="Udarsy — learn everything"
-                        fill
-                        priority
-                        sizes="(max-width: 768px) 0px, 50vw"
-                        className="object-cover select-none pointer-events-none"
-                    />
-                </div>
-
-                <div className="p-5 sm:p-6 md:p-7 space-y-4">
-
-                {/* Global progress bar — flush with the top of the card */}
-                <div className="flex gap-0.5 -mx-5 sm:-mx-6 md:-mx-7 -mt-5 sm:-mt-6 md:-mt-7 mb-4">
+                {/* Global progress bar */}
+                <div className="flex gap-1 mb-1">
                     {stepMeta.map((_, i) => (
                         <div
                             key={i}
-                            className={`h-1 flex-1 transition-all duration-500 ${i <= currentStep ? "bg-green" : "bg-green/10"}`}
+                            className={`h-1 flex-1 rounded-full transition-all duration-500 ${i <= currentStep ? "bg-green" : "bg-green/15"}`}
                         />
                     ))}
                 </div>
@@ -359,34 +406,66 @@ export default function OnboardingPage() {
                             STEP 0 — Personal Information
                         ════════════════════════════════ */}
                         {currentStep === 0 && (
-                            <div>
-                                <div className="mb-5">
-                                    <h1 className="text-3xl md:text-4xl font-black text-dark tracking-tight text-center md:text-left py-3 md:py-0">{t("personal_info_title")}</h1>
-                                </div>
-
-                                <div className="space-y-4">
+                            <div className="space-y-3.5">
                                     {/* Row 1: Birthday | City */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="space-y-1.5">
                                             <label className={labelClass}>
                                                 {t("birthday")}
-                                                {age !== null && (
+                                                {age !== null && !birthdayError && (
                                                     <span
-                                                        className="ml-auto text-[10px] font-bold normal-case tracking-normal rounded-full px-2 py-0.5"
+                                                        className="ml-auto text-[10px] font-bold rounded-full px-2 py-0.5"
                                                         style={tooYoung
                                                             ? { background: "rgba(220,38,38,0.10)", color: "#dc2626" }
-                                                            : { background: "rgba(58,170,106,0.10)", color: "#3aaa6a" }}
+                                                            : { background: "rgba(31,92,67,0.10)", color: "#1F5C43" }}
                                                     >
                                                         {age}y
                                                     </span>
                                                 )}
                                             </label>
-                                            <DatePicker
-                                                value={selections.birthday}
-                                                onChange={(val: string) => setSelections(prev => ({ ...prev, birthday: val }))}
-                                                placeholder={t("pick_date")}
-                                                maxDate={maxBirthday}
-                                            />
+                                            <div className="auth-input-wrap group">
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={birthdayInput || isoToDMY(selections.birthday)}
+                                                    onChange={e => handleBirthdayTextChange(e.target.value)}
+                                                    placeholder="DD/MM/YYYY"
+                                                    maxLength={10}
+                                                    className={`auth-input pl-3 pr-9 placeholder:text-[#7C8C82]/70 ${birthdayError ? "!border-red-500" : ""}`}
+                                                />
+                                                <input
+                                                    ref={nativeDateRef}
+                                                    type="date"
+                                                    tabIndex={-1}
+                                                    aria-hidden="true"
+                                                    max={maxBirthday}
+                                                    value={selections.birthday}
+                                                    onChange={e => {
+                                                        const val = e.target.value;
+                                                        if (!val) return;
+                                                        setSelections(prev => ({ ...prev, birthday: val }));
+                                                        setBirthdayInput(isoToDMY(val));
+                                                        setBirthdayError(null);
+                                                    }}
+                                                    className="sr-only"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const el = nativeDateRef.current;
+                                                        if (!el) return;
+                                                        if (typeof el.showPicker === "function") el.showPicker();
+                                                        else el.click();
+                                                    }}
+                                                    aria-label="Open calendar"
+                                                    className="absolute right-2.5 text-[#4E5F55] hover:text-[#1F5C43] transition-colors cursor-pointer"
+                                                >
+                                                    <CalendarDays size={16} />
+                                                </button>
+                                            </div>
+                                            {birthdayError && (
+                                                <p className="text-[11px] font-medium text-red-600">{birthdayError}</p>
+                                            )}
                                         </div>
 
                                         <div className="space-y-1.5">
@@ -437,19 +516,23 @@ export default function OnboardingPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowGenderDropdown(v => !v)}
-                                                    className={`w-full px-3 py-3 rounded-[10px] border transition-all text-left flex items-center justify-between text-sm font-medium ${showGenderDropdown ? "border-green bg-white ring-4 ring-green/5" : "border-transparent bg-green/5"} ${!selections.gender ? "text-dark/30" : "text-dark"}`}
+                                                    className={`auth-input px-3 text-left flex items-center justify-between ${showGenderDropdown ? "!border-[#1F5C43] ring-[3px] ring-[#1F5C43]/15" : ""} ${!selections.gender ? "text-[#7C8C82]/70" : "text-[#17261F]"}`}
                                                 >
                                                     <span className="flex items-center gap-2.5">
                                                         {selections.gender ? (
                                                             <>
-                                                                <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-black" style={{ background: "rgba(58,170,106,0.10)", color: "#3aaa6a" }}>
-                                                                    {selections.gender === "male" ? "♂" : "♀"}
+                                                                <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg shrink-0" style={{ background: "rgba(58,170,106,0.10)", color: "#3aaa6a" }}>
+                                                                    {selections.gender === "male" ? (
+                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
+                                                                    ) : (
+                                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5"/><path d="M12 14v7"/><path d="M9 18h6"/></svg>
+                                                                    )}
                                                                 </span>
                                                                 <span className="font-bold">{selections.gender === "male" ? "Male" : "Female"}</span>
                                                             </>
                                                         ) : (
                                                             <>
-                                                                <User size={15} className="text-green/40" />
+                                                                <User size={15} className="text-green/40 shrink-0" />
                                                                 <span>Gender…</span>
                                                             </>
                                                         )}
@@ -474,8 +557,12 @@ export default function OnboardingPage() {
                                                                     onClick={() => { setSelections(p => ({ ...p, gender: g })); setShowGenderDropdown(false); }}
                                                                     className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-dark/70 hover:text-green hover:bg-green/5 rounded-[10px] transition-all flex items-center gap-2.5"
                                                                 >
-                                                                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-black" style={{ background: "rgba(58,170,106,0.08)", color: "#3aaa6a" }}>
-                                                                        {g === "male" ? "♂" : "♀"}
+                                                                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg shrink-0" style={{ background: "rgba(58,170,106,0.08)", color: "#3aaa6a" }}>
+                                                                        {g === "male" ? (
+                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
+                                                                        ) : (
+                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="5"/><path d="M12 14v7"/><path d="M9 18h6"/></svg>
+                                                                        )}
                                                                     </span>
                                                                     {g === "male" ? "Male" : "Female"}
                                                                     {selections.gender === g && <Check size={12} className="text-green ml-auto" />}
@@ -502,12 +589,6 @@ export default function OnboardingPage() {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-3 py-0.5">
-                                        <div className="flex-1 border-t border-dashed border-green/15" />
-                                        <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "rgba(26,58,42,0.25)" }}>{t("optional")}</span>
-                                        <div className="flex-1 border-t border-dashed border-green/15" />
-                                    </div>
-
                                     <div className="space-y-1.5">
                                         <label className={`${labelClass} text-dark/40`}>{t("school_name")}{optionalBadge}</label>
                                         <div className="relative">
@@ -522,19 +603,27 @@ export default function OnboardingPage() {
                                         </div>
                                     </div>
 
-                                    <button
-                                        onClick={handleStep0Next}
-                                        disabled={!selections.birthday || !selections.gender || tooYoung}
-                                        className="w-full py-3 bg-green text-white font-bold rounded-[10px] hover:shadow-xl hover:shadow-green/20 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-40 text-sm mt-1"
-                                    >
-                                        {t("next")} <ChevronRight size={18} />
-                                    </button>
-
-                                    <button onClick={() => router.back()} className="btn-back w-full">
-                                        <ChevronLeft size={14} className="btn-back-arrow" />
-                                        {t("back")}
-                                    </button>
-                                </div>
+                                    <div className="flex items-center justify-between gap-4 mt-1">
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                await logout();
+                                                router.replace("/");
+                                            }}
+                                            className="py-2.5 px-5 rounded-[10px] border border-[#7C8C82]/60 text-[#17261F] font-bold text-sm hover:bg-green/5 transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                                        >
+                                            <ChevronLeft size={16} />
+                                            Back
+                                        </button>
+                                        <button
+                                            onClick={handleStep0Next}
+                                            disabled={!selections.birthday || !selections.gender || tooYoung}
+                                            className="py-2.5 px-6 bg-green text-white font-bold rounded-[10px] hover:shadow-xl hover:shadow-green/20 transition-all flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-40 text-sm"
+                                        >
+                                            Next
+                                            <ChevronRight size={16} />
+                                        </button>
+                                    </div>
                             </div>
                         )}
 
@@ -542,13 +631,7 @@ export default function OnboardingPage() {
                             STEP 1 — Profile Picture
                         ════════════════════════════════ */}
                         {currentStep === 1 && (
-                            <div>
-                                <div className="space-y-1 mb-5">
-                                    <h1 className="text-3xl md:text-4xl font-black text-dark tracking-tight text-center md:text-left py-3 md:py-0">Profile Picture</h1>
-                                    <p className="text-sm text-muted-foreground">Choose your look</p>
-                                </div>
-
-                                <div className="space-y-5">
+                                <div className="space-y-4">
                                     {/* Mode tabs */}
                                     <div className="flex gap-2 p-1 bg-green/5 rounded-[10px]">
                                         {(["avatar", "upload"] as const).map((mode) => (
@@ -666,13 +749,12 @@ export default function OnboardingPage() {
 
                                     <button
                                         onClick={() => setCurrentStep(0)}
-                                        className="btn-back w-full"
+                                        className="btn-back w-full justify-center"
                                     >
                                         <ChevronLeft size={14} className="btn-back-arrow" />
                                         {t("back")}
                                     </button>
                                 </div>
-                            </div>
                         )}
 
                         {/* ════════════════════════════════
@@ -681,15 +763,10 @@ export default function OnboardingPage() {
                         {currentStep > 1 && (
                             <div className="space-y-3">
                                 <div className="animate-slide-up">
-                                    <div className="mb-5 space-y-3">
-                                        <div className="space-y-1">
-                                            <h1 className="text-3xl md:text-4xl font-black text-dark tracking-tight text-center md:text-left py-3 md:py-0">
-                                                {wizardStepLabels[wizardStep - 1]}
-                                            </h1>
-                                            <p className="text-sm text-muted-foreground">
-                                                Step {wizardStep} of 3
-                                            </p>
-                                        </div>
+                                    <div className="mb-3 flex items-center justify-between gap-3">
+                                        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                            Step {wizardStep} of 3
+                                        </p>
 
                                         {/* Step dots (1-3 for school/level/guidance) */}
                                         <div className="flex items-center gap-2">
@@ -752,6 +829,7 @@ export default function OnboardingPage() {
                                     {/* Confirm button — only on the final (guidance) step, after a selection */}
                                     {currentStep === stepMeta.length - 1 && selections.guidanceId && (
                                         <button
+                                            ref={confirmBtnRef}
                                             onClick={() => handleFinish(selections)}
                                             className="w-full mt-4 py-3 bg-green text-white font-bold rounded-[10px] hover:shadow-xl hover:shadow-green/20 transition-all flex items-center justify-center gap-2 active:scale-95 text-sm"
                                         >
@@ -775,8 +853,7 @@ export default function OnboardingPage() {
 
                     </motion.div>
                 </AnimatePresence>
-                </div>
-            </div>
+        </AuthWaveShell>
 
             <AnimatePresence>
                 {isCropping && cropImage && (
@@ -787,6 +864,6 @@ export default function OnboardingPage() {
                     />
                 )}
             </AnimatePresence>
-        </div>
+        </>
     );
 }

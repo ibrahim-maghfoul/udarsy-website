@@ -184,11 +184,19 @@ export function AuthWaveShell({
   title,
   subtitle,
   isRtl = false,
+  allowOverflow = false,
+  maxWidthClass = "max-w-[390px]",
+  onBack,
+  hideBack = false,
   children,
 }: {
   title: string;
   subtitle: string;
   isRtl?: boolean;
+  allowOverflow?: boolean;
+  maxWidthClass?: string;
+  onBack?: () => void;
+  hideBack?: boolean;
   children: React.ReactNode;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -205,7 +213,7 @@ export function AuthWaveShell({
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className="relative min-h-screen w-full overflow-hidden flex items-center justify-center px-4 py-4"
+      className="relative min-h-screen w-full overflow-hidden flex items-start sm:items-center justify-center px-4 pt-5 pb-12 sm:py-4"
       style={{
         background: "#F3F6F1",
         color: "#17261F",
@@ -281,10 +289,10 @@ export function AuthWaveShell({
 
       {/* Centered Card */}
       <main
-        className="relative z-10 w-full max-w-[390px] bg-white rounded-[26px] overflow-hidden flex flex-col gap-3 px-6 sm:px-7 pb-6"
+        className={`relative z-10 w-full ${maxWidthClass} bg-white rounded-[26px] ${allowOverflow ? "overflow-visible" : "overflow-hidden"} flex flex-col gap-3 px-6 sm:px-7 pb-10 sm:pb-6`}
         style={{ boxShadow: "0 24px 60px rgba(23, 38, 31, 0.18)" }}
       >
-        <header className="relative h-[138px] -mx-6 sm:-mx-7 text-white">
+        <header className="relative h-[122px] sm:h-[138px] -mx-6 sm:-mx-7 text-white overflow-hidden rounded-t-[26px]">
           <svg
             aria-hidden="true"
             viewBox="0 0 400 196"
@@ -320,15 +328,27 @@ export function AuthWaveShell({
             <path d="M400 74C384 78 368 72 362 52S338 24 316 20S292 8 292 0" />
             <path d="M400 50C390 52 384 44 380 32S362 10 340 8S318 2 318 0" />
           </svg>
-          <div className="relative px-7 pt-5">
-            <Link
-              href="/"
-              aria-label={isRtl ? "رجوع" : "Back"}
-              className="inline-flex items-center gap-1.5 text-[12px] font-bold text-white/85 hover:text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full px-3 py-1 mb-2.5 transition-colors"
-            >
-              {isRtl ? <ArrowRight size={13} /> : <ArrowLeft size={13} />}
-              <span>{isRtl ? "رجوع" : "Back"}</span>
-            </Link>
+          <div className="relative px-6 sm:px-7 pt-3.5 sm:pt-5">
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label={isRtl ? "رجوع" : "Back"}
+                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-white/85 hover:text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full px-3 py-1 mb-2.5 transition-colors cursor-pointer"
+              >
+                {isRtl ? <ArrowRight size={13} /> : <ArrowLeft size={13} />}
+                <span>{isRtl ? "رجوع" : "Back"}</span>
+              </button>
+            ) : hideBack ? null : (
+              <Link
+                href="/"
+                aria-label={isRtl ? "رجوع" : "Back"}
+                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-white/85 hover:text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full px-3 py-1 mb-2.5 transition-colors"
+              >
+                {isRtl ? <ArrowRight size={13} /> : <ArrowLeft size={13} />}
+                <span>{isRtl ? "رجوع" : "Back"}</span>
+              </Link>
+            )}
             <h1 className="m-0 mb-1 text-[27px] font-extrabold tracking-tight leading-tight">
               {title}
             </h1>

@@ -397,8 +397,8 @@
   width: 68%;
   aspect-ratio: 1;
   border-radius: 9999px;
-  border: 2.5px solid rgba(31, 90, 54, 0.72);
-  box-shadow: 0 0 18px rgba(58, 170, 106, 0.35), inset 0 0 12px rgba(92, 200, 138, 0.25);
+  border: 2px solid var(--wave-border, rgba(158, 240, 184, 0.55));
+  box-shadow: 0 0 16px var(--wave-glow, rgba(42, 170, 98, 0.35));
   opacity: 0;
   will-change: transform, opacity;
   animation: skDropShock 0.85s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
@@ -515,8 +515,7 @@
   font-size: 3cqw;
   letter-spacing: 0.14em;
   font-weight: 800;
-  color: #131613;
-  opacity: 0.6;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .sk-title {
@@ -524,7 +523,8 @@
   font-size: 6.4cqw;
   font-weight: 900;
   line-height: 1.15;
-  color: #131613;
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.16);
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -536,8 +536,7 @@
   font-size: 3.5cqw;
   font-weight: 600;
   line-height: 1.35;
-  color: #131613;
-  opacity: 0.78;
+  color: rgba(255, 255, 255, 0.72);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -551,19 +550,19 @@
 
 .sk-open {
   display: inline-block;
-  background: #ffffff;
-  color: #131613;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--pin-dark);
   font-weight: 800;
   font-size: 3.8cqw;
   padding: 2.2cqw 4.8cqw;
   border-radius: 999px;
 }
 
-/* Udarsy green palette shades */
-.sk-c-g1 { --pin: #c8ecd7; --pin-dark: #1f5a36; }
-.sk-c-g2 { --pin: #b7e6ca; --pin-dark: #18532f; }
-.sk-c-g3 { --pin: #d6f2e2; --pin-dark: #256f42; }
-.sk-c-g4 { --pin: #c2ebd3; --pin-dark: #1b5e36; }
+/* Matched to the 3 gradients from CoursesSection ("Our Platform") + 4th matching green */
+.sk-c-g1 { --pin: #5cd68a; --pin-dark: #0f4428; --wave-border: rgba(158, 240, 184, 0.7); --wave-glow: rgba(42, 170, 98, 0.45); }
+.sk-c-g2 { --pin: #52d4a0; --pin-dark: #051e16; --wave-border: rgba(82, 212, 160, 0.7);  --wave-glow: rgba(30, 158, 114, 0.45); }
+.sk-c-g3 { --pin: #2a4a3c; --pin-dark: #0d1e18; --wave-border: rgba(116, 178, 150, 0.6); --wave-glow: rgba(42, 74, 60, 0.5); }
+.sk-c-g4 { --pin: #3fb97a; --pin-dark: #0e3d26; --wave-border: rgba(118, 224, 168, 0.7); --wave-glow: rgba(31, 122, 77, 0.45); }
 
 .sl-card {
   position: relative;

@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { Check, X, ArrowRight, Layers, ShieldCheck, Compass } from "lucide-react";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
+import { motion, AnimatePresence, useInView, type Variants } from "framer-motion";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 
@@ -213,14 +213,24 @@ function PaymentModal({
 
 // ─── Animation variants ───────────────────────────────────────────────────────
 const CARD_VARS: Variants = {
-  // Middle card (i === 1, the Pro plan) leads the reveal with a subtle pop;
-  // the two side cards fan in together right after.
-  hidden: (i: number) => ({ opacity: 0, y: 28, scale: i === 1 ? 0.94 : 1 }),
+  // Left card slides in from the left edge, right card from the right edge,
+  // and the center card (i === 1) settles in with a subtle scale pop.
+  hidden: (i: number) => ({
+    opacity: 0,
+    x: i === 0 ? -80 : i === 2 ? 80 : 0,
+    y: i === 1 ? 20 : 0,
+    scale: i === 1 ? 0.94 : 0.98,
+  }),
   visible: (i: number) => ({
     opacity: 1,
+    x: 0,
     y: 0,
     scale: 1,
-    transition: { delay: Math.abs(i - 1) * 0.12, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+    transition: {
+      delay: Math.abs(i - 1) * 0.1,
+      duration: 0.6,
+      ease: [0.22, 1, 0.36, 1],
+    },
   }),
 };
 
@@ -236,6 +246,8 @@ export function PricingSection() {
   // Mobile circular carousel index: 0 = Free, 1 = Pro (center), 2 = Premium
   const [mobileIndex, setMobileIndex] = useState<number>(1);
   const touchStartX = useRef<number | null>(null);
+  const mobileCarouselRef = useRef<HTMLDivElement>(null);
+  const mobileCarouselInView = useInView(mobileCarouselRef, { once: true, amount: 0.25 });
 
   const stepMobile = (dir: 1 | -1) => {
     setMobileIndex((prev) => (prev + dir + 3) % 3);
@@ -595,7 +607,7 @@ export function PricingSection() {
         </div>
 
         {/* Plan cards — mobile circular arc carousel (<md) */}
-        <div className="md:hidden py-4 -mx-[clamp(20px,6vw,80px)] overflow-hidden">
+        <div ref={mobileCarouselRef} className="md:hidden py-4 -mx-[clamp(20px,6vw,80px)] overflow-hidden">
           <div
             className="relative h-[465px] flex items-center justify-center touch-pan-y select-none"
             onTouchStart={(e) => {
@@ -617,24 +629,37 @@ export function PricingSection() {
               const isActive = diff === 0;
               const dirSign = isRTL ? -1 : 1;
 
+              const hiddenX = diff === 0 ? 0 : `${diff * 160 * dirSign}%`;
+              const hiddenY = diff === 0 ? 90 : 22;
+
               return (
                 <motion.div
                   key={`${plan.key}-${locale}-m`}
                   className="absolute w-[65%] max-w-[255px]"
                   initial={false}
-                  animate={{
-                    x: `${diff * 76 * dirSign}%`,
-                    y: isActive ? 0 : 22,
-                    scale: isActive ? 1 : 0.8,
-                    rotate: diff * 7 * dirSign,
-                    opacity: isActive ? 1 : 0.72,
-                    zIndex: isActive ? 20 : 10,
-                  }}
+                  animate={
+                    mobileCarouselInView
+                      ? {
+                          x: `${diff * 76 * dirSign}%`,
+                          y: isActive ? 0 : 22,
+                          scale: isActive ? 1 : 0.8,
+                          rotate: diff * 7 * dirSign,
+                          opacity: isActive ? 1 : 0.72,
+                          zIndex: isActive ? 20 : 10,
+                        }
+                      : {
+                          x: hiddenX,
+                          y: hiddenY,
+                          scale: isActive ? 0.94 : 0.78,
+                          rotate: diff * 10 * dirSign,
+                          opacity: 0,
+                          zIndex: isActive ? 20 : 10,
+                        }
+                  }
                   transition={{
-                    type: "spring",
-                    stiffness: 240,
-                    damping: 25,
-                    mass: 0.9,
+                    duration: mobileCarouselInView ? 0.65 : 0.2,
+                    delay: mobileCarouselInView ? (isActive ? 0.05 : 0.14) : 0,
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                   onClick={() => {
                     if (!isActive) setMobileIndex(i);
